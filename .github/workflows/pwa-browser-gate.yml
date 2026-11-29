@@ -1,0 +1,40 @@
+name: SWARMBORN PWA browser gate
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: swarmborn-pwa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pwa:
+    if: ${{ github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'sire/pwa-offline-candidate' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact candidate without persistent credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify source and game logic
+        run: |
+          git rev-parse HEAD
+          node tests/pwa-static.cjs
+          node tests/logic-tests.cjs pwa/index.html
+          node --check pwa/sw.js
+          node --check pwa/register.js
+      - name: Install pinned browser test dependency
+        run: |
+          python -m venv /tmp/swarmborn-qa
+          /tmp/swarmborn-qa/bin/python -m pip install playwright==1.57.0
+          /tmp/swarmborn-qa/bin/python -m playwright install --with-deps chromium
+      - name: Real browser, WebGL and offline persistence
+        run: /tmp/swarmborn-qa/bin/python tests/pwa-browser.py
+      - name: Record proof scope
+        if: always()
+        run: |
+          echo "Browser emulation only; not physical phone, APK, or independent release certification."
+          echo "Screenshot/video capture hashes are logged. No paid artifact storage or deployment."
