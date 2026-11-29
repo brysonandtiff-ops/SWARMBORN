@@ -1,6 +1,8 @@
 # SWARMBORN (working title)
 
-A phone-first insect arena game built from the whiteboard design. It's one self-contained file (`index.html`): no build step, no server, no dependencies. Open it in any browser to play. Progress saves in the browser.
+A phone-first insect arena game built from the whiteboard designs. It's one self-contained file (`index.html`): no build step, no server. Open it in any browser to play. Progress saves in the browser.
+
+**3D terrarium:** fights take place inside a 3D glass terrarium on a wooden table, lit by an overhead lamp. The camera flies in from the room, and you can drag to look around. Bugs are 3D models generated from their body parts, so hybrids mix parts too. Bugs also spin on a 3D turntable on the Arena and bug detail screens. This uses three.js r128 (WebGL) from cdnjs. If WebGL or the CDN isn't available, the game falls back to the flat 2D art automatically.
 
 **Other name ideas:** Chitin Clash · Brood Arena · Splice & Sting · Exo Arena. To rename, change the `<title>` and the two `SWARM<b>BORN</b>` brand spots in `index.html`.
 
@@ -31,7 +33,8 @@ A phone-first insect arena game built from the whiteboard design. It's one self-
 ## Code layout
 
 - `<script id="engine">`: data (species, specials, talents, modifiers, biomes) and pure game rules. It never touches the DOM, and battles are deterministic when you pass a seeded RNG.
-- `<script id="ui">`: screens, procedural SVG bug art (hybrids mix body parts), battle animation, save/load.
+- `<script id="scene3d">`: the 3D terrarium, procedural 3D bug models (`buildBug`), battle animations and particles (`Arena`), and the menu turntable (`Viewer`).
+- `<script id="ui">`: screens, the 2D SVG fallback art, battle flow, save/load.
 - To add content (an expansion), add entries to `SPECIES`, `SPECIALS`, `BIOMES` or `MODS`. The UI picks them up.
 
 ## Tests
