@@ -1,0 +1,1244 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SWARMBORN</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one-thumb phone shell (max 480px), content scrolls above a fixed 5-tab bar; battles take over the whole shell. Single dark "terrarium at night" look by design. */
+:root {
+  color-scheme: dark;
+  --bg: #10120d;
+  --panel: #191c14;
+  --panel-2: #22261b;
+  --line: #333827;
+  --fg: #eeedda;
+  --muted: #a3a68c;
+  --amber: #f2ab3c;
+  --amber-ink: #2a1a02;
+  --venom: #d872ec;
+  --armor: #73a8e6;
+  --swarm: #55d3a0;
+  --good: #79d67f;
+  --bad: #ef5e4e;
+  --font-display: "Chakra Petch", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r: 14px;
+  --tab-h: 64px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  background-image: radial-gradient(120% 60% at 50% -10%, #2a2f1c 0%, transparent 60%);
+  color: var(--fg);
+  font: 16px/1.4 var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: .01em; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.label { font-family: var(--font-display); font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+#shell {
+  max-width: 480px; margin: 0 auto; height: 100%;
+  display: flex; flex-direction: column;
+}
+header.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-block: 12px 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: .14em; }
+.brand b { color: var(--amber); }
+.amber-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px;
+  background: var(--panel-2); border: 1px solid var(--line); font-weight: 600;
+}
+.amber-pill i { width: 10px; height: 12px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--amber); display: inline-block; }
+main {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding-block: 4px calc(var(--tab-h) + 24px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 16px;
+}
+main > * { flex-shrink: 0; }
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+nav.tabs .row { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tab-h); }
+nav.tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-family: var(--font-display); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; position: relative; }
+nav.tabs button svg { width: 24px; height: 24px; }
+nav.tabs button[aria-current="page"] { color: var(--amber); }
+nav.tabs .dot { position: absolute; top: 9px; right: calc(50% - 18px); width: 8px; height: 8px; background: var(--bad); border-radius: 50%; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 18px; border-radius: 12px;
+  background: var(--panel-2); border: 1px solid var(--line);
+  font-family: var(--font-display); font-weight: 600; letter-spacing: .04em;
+}
+.btn.primary { background: var(--amber); color: var(--amber-ink); border-color: transparent; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.sm { min-height: 36px; padding: 0 12px; font-size: .9rem; }
+
+.type { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-display); font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.t-venom { color: var(--venom); } .t-armor { color: var(--armor); } .t-swarm { color: var(--swarm); }
+
+/* Arena hub */
+.mode-hero {
+  position: relative; overflow: hidden; border-radius: 18px; padding: 18px;
+  background: radial-gradient(90% 120% at 100% 0%, #3b2f12 0%, var(--panel) 60%);
+  border: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
+}
+.mode-hero .bugwrap { width: 108px; height: 108px; }
+.mode-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode {
+  text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 14px; display: flex; flex-direction: column; gap: 4px; min-height: 96px;
+}
+.mode h3 { font-size: 1rem; }
+.mode .small { color: var(--muted); }
+.mode.done { opacity: .6; }
+.typechart { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; font-size: .85rem; }
+
+/* Bugs */
+.buglist { display: flex; flex-direction: column; gap: 8px; }
+.bugrow { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px 8px 8px; width: 100%; }
+.bugrow.active { border-color: var(--amber); }
+.bugrow .bugwrap { width: 56px; height: 56px; }
+.bugwrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.tag { font-family: var(--font-display); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--amber); }
+.bar { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--amber); border-radius: inherit; transition: width .35s ease; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+.stats div { background: var(--panel-2); border-radius: 10px; padding: 8px 4px; }
+.stats b { display: block; font-family: var(--font-display); font-size: 1.15rem; }
+.detail-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 4px; }
+.detail-hero .bugwrap { width: 170px; height: 170px; }
+.evo { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 4px; text-align: center; }
+.evo .bugwrap { width: 62px; height: 62px; margin: 0 auto; }
+.evo .locked .bugwrap { filter: brightness(0) opacity(.35); }
+.evo span { font-size: .75rem; color: var(--muted); }
+.evo .arrow { color: var(--muted); }
+.talents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tcol { display: flex; flex-direction: column; gap: 6px; }
+.tnode { min-height: 58px; border-radius: 10px; padding: 6px; font-size: .78rem; line-height: 1.2; background: var(--panel-2); border: 1px dashed var(--line); color: var(--muted); text-align: center; }
+.tnode.on { border-style: solid; border-color: var(--amber); color: var(--fg); background: #33290f; }
+.tnode.can { border-style: solid; border-color: var(--muted); color: var(--fg); }
+
+/* Lab */
+.slots { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+.slot { border: 1px dashed var(--line); border-radius: var(--r); min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px; text-align: center; }
+.slot.filled { border-style: solid; background: var(--panel); }
+.slot .bugwrap { width: 72px; height: 72px; }
+.plus { font-family: var(--font-display); font-size: 1.6rem; color: var(--muted); }
+.result { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.result .bugwrap { width: 120px; height: 120px; }
+.picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pick { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .72rem; }
+.pick .bugwrap { width: 48px; height: 48px; }
+.pick[aria-pressed="true"] { border-color: var(--amber); background: #2c2410; }
+.pick:disabled { opacity: .35; }
+
+/* Eggs */
+.eggs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.egg { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); font-size: .75rem; text-align: center; }
+.egg.empty { border-style: dashed; color: var(--muted); }
+.egg .shape { width: 34px; height: 44px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+.egg.ready .shape { animation: wobble 1s ease-in-out infinite; }
+.r-common { background: linear-gradient(160deg, #e9e3c8, #a8a07c); }
+.r-rare { background: linear-gradient(160deg, #a6d2ff, #3d6db0); }
+.r-epic { background: linear-gradient(160deg, #f6b0ff, #8b38a8); }
+@keyframes wobble { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.dex { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dexcell { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .75rem; text-align: center; }
+.dexcell .bugwrap { width: 56px; height: 56px; }
+.dexcell.unseen .bugwrap { filter: brightness(0) opacity(.3); }
+.pips { display: flex; gap: 3px; }
+.pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.pips i.on { background: var(--amber); }
+
+/* Trade */
+.offer { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+textarea, input[type="text"] { width: 100%; background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 500 .9rem/1.3 ui-monospace, Menlo, Consolas, monospace; }
+input[type="text"] { font-family: var(--font-body); font-size: 1rem; }
+textarea { min-height: 76px; resize: vertical; word-break: break-all; }
+
+.locked-tile { opacity: .55; border-style: dashed; }
+.biomes { display: flex; flex-direction: column; gap: 10px; }
+.biome { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; text-align: left; width: 100%; }
+.steps { display: flex; gap: 4px; margin-top: 6px; }
+.steps i { flex: 1; height: 6px; border-radius: 99px; background: var(--panel-2); }
+.steps i.on { background: var(--amber); }
+.steps i.boss { flex: 1.6; }
+
+/* Battle */
+#battle { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; justify-content: center; }
+#battle[hidden] { display: none !important; }
+.bt { width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bt-head { display: flex; justify-content: space-between; align-items: center; padding-block: 10px 6px; gap: 8px; }
+.mods { display: flex; gap: 6px; flex-wrap: wrap; }
+.mod { font-size: .75rem; padding: 3px 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); }
+.mod b { color: var(--amber); font-weight: 600; }
+.pit {
+  flex: 1; position: relative; border-radius: 22px; margin-block: 6px; overflow: hidden; min-height: 0;
+  background:
+    radial-gradient(closest-side, transparent 78%, #ffffff10 79%, transparent 82%),
+    radial-gradient(70% 55% at 50% 50%, #3a3220 0%, #1d1a10 70%, #12110b 100%);
+  border: 1px solid var(--line);
+  display: grid; grid-template-rows: auto 1fr auto 1fr auto;
+}
+.fhud { display: grid; gap: 4px; padding: 10px 12px; }
+.fhud .row { gap: 6px; }
+.fhud .name { font-family: var(--font-display); font-weight: 600; }
+.hp { height: 10px; border-radius: 99px; background: #00000066; overflow: hidden; }
+.hp > i { display: block; height: 100%; width: 100%; background: var(--good); transition: width .4s ease, background .4s; }
+.hp.low > i { background: var(--bad); }
+.status { font-size: .72rem; color: var(--muted); min-height: 1em; }
+.fighter { display: flex; align-items: center; justify-content: center; position: relative; min-height: 0; }
+.fighter .bugwrap { height: 100%; max-height: 180px; aspect-ratio: 1; max-width: 100%; }
+.fighter.hit .bugwrap { animation: hit .35s; }
+.fighter.lunge-up .bugwrap { animation: lungeUp .3s; }
+.fighter.lunge-down .bugwrap { animation: lungeDown .3s; }
+@keyframes hit { 0%,100% { transform: translateX(0); filter: none; } 20% { transform: translateX(-8px); filter: brightness(2.2) saturate(0); } 60% { transform: translateX(6px); } }
+@keyframes lungeUp { 50% { transform: translateY(-22px) scale(1.06); } }
+@keyframes lungeDown { 50% { transform: translateY(22px) scale(1.06); } }
+.floater { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; text-shadow: 0 2px 0 #000; pointer-events: none; animation: floatUp .9s forwards; }
+.floater.crit { color: var(--amber); font-size: 2rem; }
+.floater.heal { color: var(--good); }
+.floater.miss { color: var(--muted); font-size: 1.2rem; }
+@keyframes floatUp { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -40px); } }
+.vsline { text-align: center; font-family: var(--font-display); color: var(--muted); font-size: .8rem; letter-spacing: .3em; }
+.log { min-height: 2.6em; padding: 6px 2px; font-size: .95rem; text-align: center; }
+.hint { background: var(--amber); color: var(--amber-ink); border-radius: 10px; padding: 8px 10px; font-weight: 600; text-align: center; font-size: .9rem; }
+.moves { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; padding-block: 6px 12px; }
+.move { min-height: 72px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
+.move b { font-family: var(--font-display); font-size: 1rem; letter-spacing: .06em; text-transform: uppercase; }
+.move span { font-size: .72rem; color: var(--muted); line-height: 1.15; text-align: center; }
+.move.special { background: #33290f; border-color: var(--amber); }
+.move.special b { color: var(--amber); }
+.move.glow { box-shadow: 0 0 0 3px var(--amber); }
+.move:disabled { opacity: .4; }
+.cover { position: absolute; inset: 0; z-index: 5; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
+.cover[hidden] { display: none !important; }
+.endcard { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+.endcard h1 { font-size: 2.4rem; }
+.win { color: var(--amber); } .lose { color: var(--bad); }
+
+/* Onboarding */
+.onb { display: flex; flex-direction: column; gap: 18px; padding-top: 16px; }
+.onb h1 { font-size: 2.6rem; letter-spacing: .1em; line-height: 1; }
+.onb h1 b { color: var(--amber); }
+.starters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.starter { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.starter .bugwrap { width: 80px; height: 80px; }
+.starter[aria-pressed="true"] { border-color: var(--amber); background: #2c2410; }
+
+#toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + 18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 24px #0008; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: #000a; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 480px; background: var(--panel); border-radius: 20px 20px 0 0; border: 1px solid var(--line); max-height: 80%; overflow-y: auto;
+  padding-block: 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+
+<div id="shell">
+  <header class="top" id="topbar" hidden>
+    <div class="brand">SWARM<b>BORN</b></div>
+    <div class="amber-pill num" id="amberPill" aria-label="Amber"><i></i><span id="amberVal">0</span></div>
+  </header>
+  <main id="app" aria-live="polite"></main>
+</div>
+<nav class="tabs" id="tabs" hidden aria-label="Main">
+  <div class="row">
+    <button data-tab="arena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Arena</button>
+    <button data-tab="bugs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="14" rx="5" ry="6"/><circle cx="12" cy="6" r="2.5"/><path d="M7 11 3 9M7 15H3M7 18l-3 2M17 11l4-2M17 15h4M17 18l3 2"/></svg>Bugs</button>
+    <button data-tab="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</button>
+    <button data-tab="eggs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11z"/></svg>Eggs<span class="dot" id="eggDot" hidden></span></button>
+    <button data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</button>
+  </div>
+</nav>
+<div id="battle" hidden></div>
+<div id="toast" hidden></div>
+<div id="sheetRoot"></div>
+
+<script id="engine">
+/* ===== SWARMBORN engine: data + pure game rules. No DOM access. ===== */
+const SW = (() => {
+  const TYPES = {
+    venom: { name: 'Venom', beats: 'swarm' },
+    armor: { name: 'Armor', beats: 'venom' },
+    swarm: { name: 'Swarm', beats: 'armor' },
+  };
+  const typeMult = (atk, def) => TYPES[atk].beats === def ? 1.2 : TYPES[def].beats === atk ? 0.85 : 1;
+
+  const SPECIALS = {
+    tailSting:   { name: 'Tail Sting',    desc: 'Heavy sting that poisons for 3 turns.', power: 22, poison: true },
+    barbStrike:  { name: 'Barb Strike',   desc: 'Stings twice.', power: 15, hits: [2, 2] },
+    venomCoil:   { name: 'Venom Coil',    desc: 'Poisons, 30% chance to stun.', power: 18, poison: true, stun: 0.3 },
+    rollUp:      { name: 'Roll Up',       desc: 'Curl into a shield worth 30% of max HP.', power: 0, shield: 0.3 },
+    hornToss:    { name: 'Horn Toss',     desc: 'Massive hit, 35% chance to stun.', power: 27, stun: 0.35 },
+    scytheFlurry:{ name: 'Scythe Flurry', desc: 'Slashes three times.', power: 10, hits: [3, 3] },
+    swarmCall:   { name: 'Swarm Call',    desc: 'Calls 2 to 4 sisters to bite.', power: 10, hits: [2, 4] },
+    webTrap:     { name: 'Web Trap',      desc: 'Slows the target for 3 turns, 25% stun.', power: 20, slow: 3, stun: 0.25 },
+    plague:      { name: 'Plague Feast',  desc: 'Bite that heals you for half the damage.', power: 19, lifesteal: 0.5 },
+  };
+
+  // Base stats are for Lv 1, stage 1. Looks drive the SVG generator.
+  const SPECIES = {
+    wasp:      { type: 'venom', rarity: 'common', names: ['Wasp', 'Hornet', 'Tarantula Hawk'], base: { hp: 100, atk: 14, def: 11, spd: 13 }, special: 'barbStrike',
+                 look: { c1: '#e2b23a', c2: '#2a2112', parts: { legs: 3, antennae: 1, wings: 1, stinger: 1, banded: 1, thin: 1 } } },
+    scorpion:  { type: 'venom', rarity: 'rare',   names: ['Scorpion', 'Emperor Scorpion', 'Deathstalker'], base: { hp: 100, atk: 13, def: 11, spd: 9 }, special: 'tailSting',
+                 look: { c1: '#c9873e', c2: '#5b2e10', parts: { legs: 4, pincers: 1, tail: 1 } } },
+    centipede: { type: 'venom', rarity: 'epic',   names: ['Centipede', 'Giant Centipede', 'Elder Centipede'], base: { hp: 102, atk: 13, def: 11, spd: 11 }, special: 'venomCoil',
+                 look: { c1: '#b5442f', c2: '#f1b24a', parts: { segmented: 1, fangs: 1, antennae: 1 } } },
+    pillbug:   { type: 'armor', rarity: 'common', names: ['Pill Bug', 'Armadillo Bug', 'Iron Isopod'], base: { hp: 110, atk: 11, def: 14, spd: 6 }, special: 'rollUp',
+                 look: { c1: '#7d8796', c2: '#3a404a', parts: { legs: 4, antennae: 1, banded: 1, wide: 1 } } },
+    beetle:    { type: 'armor', rarity: 'rare',   names: ['Beetle', 'Stag Beetle', 'Goliath Beetle'], base: { hp: 106, atk: 13, def: 12, spd: 7 }, special: 'hornToss',
+                 look: { c1: '#3f6fb3', c2: '#a9d1ff', parts: { legs: 3, antennae: 1, horn: 1, shell: 1, wide: 1 } } },
+    mantis:    { type: 'armor', rarity: 'epic',   names: ['Mantis', 'Orchid Mantis', 'Ghost Mantis'], base: { hp: 102, atk: 14, def: 11, spd: 12 }, special: 'scytheFlurry',
+                 look: { c1: '#7fbf4d', c2: '#e8f5c8', parts: { legs: 2, antennae: 1, scythes: 1, wings: 1, thin: 1 } } },
+    ant:       { type: 'swarm', rarity: 'common', names: ['Ant', 'Bullet Ant', 'Army Ant Queen'], base: { hp: 104, atk: 14, def: 11, spd: 12 }, special: 'swarmCall',
+                 look: { c1: '#a33a26', c2: '#ffb38a', parts: { legs: 3, antennae: 1, fangs: 1, thin: 1 } } },
+    spider:    { type: 'swarm', rarity: 'rare',   names: ['Spider', 'Wolf Spider', 'Goliath Birdeater'], base: { hp: 108, atk: 15, def: 11, spd: 11 }, special: 'webTrap',
+                 look: { c1: '#4a3a33', c2: '#e86a3a', parts: { legs: 4, longLegs: 1, fangs: 1, mark: 1 } } },
+    locust:    { type: 'swarm', rarity: 'epic',   names: ['Locust', 'Plague Locust', 'Storm Locust'], base: { hp: 104, atk: 15, def: 11, spd: 13 }, special: 'plague',
+                 look: { c1: '#b8a43a', c2: '#5a7a2a', parts: { legs: 3, antennae: 1, wings: 1, thin: 1 } } },
+  };
+  const SPECIES_IDS = Object.keys(SPECIES);
+  const RARITY_ORDER = ['common', 'rare', 'epic'];
+  const HATCH_WINS = { common: 2, rare: 3, epic: 5 };
+  const MAX_EGGS = 4, MAX_LEVEL = 20;
+  const EVOLVE_AT = [5, 10];
+  const STAGE_MULT = [1, 1.2, 1.42];
+
+  const TALENTS = {
+    power: { name: 'Power', nodes: ['+10% Attack', '+20% Special damage', '+15% Crit chance'] },
+    shell: { name: 'Shell', nodes: ['+12% Max HP', '+12% Defense', 'Reflect 15% of damage'] },
+    speed: { name: 'Speed', nodes: ['+3 Speed', '10% Dodge', 'Special recharges 1 turn faster'] },
+  };
+
+  const MODS = {
+    toxic:   { name: 'Toxic Mist',  desc: 'Venom bugs deal +25%', typeBoost: 'venom', boost: 0.25 },
+    iron:    { name: 'Iron Rain',   desc: 'Armor bugs deal +25%', typeBoost: 'armor', boost: 0.25 },
+    hive:    { name: 'Hive Pulse',  desc: 'Swarm bugs deal +25%', typeBoost: 'swarm', boost: 0.25 },
+    mud:     { name: 'Mud',         desc: 'Everyone −3 Speed', spd: -3 },
+    heat:    { name: 'Heatwave',    desc: 'Everyone loses 4 HP a turn', tick: 4 },
+    moon:    { name: 'Full Moon',   desc: '+20% Crit chance', crit: 0.2 },
+    dew:     { name: 'Morning Dew', desc: 'Guard heals double', guardHeal: 2 },
+    frenzy:  { name: 'Frenzy',      desc: 'All damage +30%', dmg: 0.3 },
+  };
+  const MOD_IDS = Object.keys(MODS);
+
+  const BIOMES = [
+    { id: 'garden', name: 'Garden Border', blurb: 'Dew, ants and a hornet nest under the roses.', mods: ['dew', 'hive', 'frenzy'],
+      fights: [{ sp: 'ant', lv: 1 }, { sp: 'pillbug', lv: 2 }, { sp: 'wasp', lv: 3 }, { sp: 'spider', lv: 4 }],
+      boss: { sp: 'wasp', lv: 6, stage: 1, name: 'Queen Hornet' } },
+    { id: 'desert', name: 'Salt Flats', blurb: 'Heat shimmer, stingers and buried claws.', mods: ['heat', 'toxic', 'mud'],
+      fights: [{ sp: 'pillbug', lv: 6 }, { sp: 'scorpion', lv: 7 }, { sp: 'locust', lv: 8 }, { sp: 'beetle', lv: 9 }],
+      boss: { sp: 'scorpion', lv: 11, stage: 2, name: 'Deathstalker King' } },
+    { id: 'cave', name: 'Blind Cave', blurb: 'No light, only clicking in the dark.', mods: ['moon', 'mud', 'iron'],
+      fights: [{ sp: 'spider', lv: 11 }, { sp: 'mantis', lv: 12 }, { sp: 'centipede', lv: 13 }, { sp: 'beetle', lv: 14 }],
+      boss: { sp: 'centipede', lv: 16, stage: 2, name: 'Elder Centipede' } },
+  ];
+  const COMING_SOON = [
+    { name: 'Jungle Canopy', blurb: 'Expansion: tree frogs, orchid hunters, bullet ants.' },
+    { name: 'Tide Pools', blurb: 'Expansion: sea creatures, crabs and sea spiders.' },
+    { name: 'Reptile Realm', blurb: 'Expansion: geckos, chameleons and skinks join the arena.' },
+  ];
+
+  // --- RNG ---
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const hashStr = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const pick = (arr, rng) => arr[Math.floor(rng() * arr.length) % arr.length];
+  const dateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  // --- Bugs ---
+  const emptyTalents = () => ({ power: 0, shell: 0, speed: 0 });
+  function makeBug(sp, level = 1, stage = 0, extra = {}) {
+    return { id: extra.id || 0, sp, hy: null, level, xp: 0, stage, talents: emptyTalents(), name: extra.name || null };
+  }
+  const isHybrid = (bug) => !!bug.hy;
+  function bugType(bug) { return bug.hy ? SPECIES[bug.hy.a].type : SPECIES[bug.sp].type; }
+  function bugName(bug) {
+    if (bug.name) return bug.name;
+    if (bug.hy) return hybridName(bug.hy.a, bug.hy.b);
+    return SPECIES[bug.sp].names[bug.stage];
+  }
+  function hybridName(a, b) {
+    const A = SPECIES[a].names[0].replace(/\s+/g, ''), B = SPECIES[b].names[0].replace(/\s+/g, '');
+    const left = A.slice(0, Math.max(3, Math.ceil(A.length * 0.6)));
+    const right = B.slice(Math.floor(B.length * 0.45)).toLowerCase();
+    return left + right;
+  }
+  function bugLook(bug) {
+    if (!bug.hy) return SPECIES[bug.sp].look;
+    const A = SPECIES[bug.hy.a].look, B = SPECIES[bug.hy.b].look;
+    const head = ['pincers', 'fangs', 'horn', 'scythes'], tail = ['tail', 'stinger', 'wings'];
+    const parts = { ...A.parts };
+    for (const k of head.concat(tail)) { delete parts[k]; if (B.parts[k]) parts[k] = 1; }
+    if (!head.some((k) => parts[k])) for (const k of head) if (A.parts[k]) parts[k] = 1;
+    return { c1: A.c1, c2: B.c2, parts };
+  }
+  function bugSpecialId(bug) { return bug.hy ? SPECIES[bug.hy.b].special : SPECIES[bug.sp].special; }
+  function bugSpecialType(bug) { return bug.hy ? SPECIES[bug.hy.b].type : SPECIES[bug.sp].type; }
+  function baseStats(bug) {
+    if (!bug.hy) return SPECIES[bug.sp].base;
+    const A = SPECIES[bug.hy.a].base, B = SPECIES[bug.hy.b].base, o = {};
+    for (const k of ['hp', 'atk', 'def', 'spd']) o[k] = (A[k] + B[k]) / 2 * 1.25; // hybrids skip evolution, so start stronger
+    return o;
+  }
+  function bugStats(bug) {
+    const b = baseStats(bug), t = bug.talents;
+    const sm = STAGE_MULT[bug.hy ? 0 : bug.stage], lm = 1 + 0.07 * (bug.level - 1);
+    let hp = b.hp * sm * lm, atk = b.atk * sm * lm, def = b.def * sm * lm, spd = b.spd + (bug.level - 1) * 0.25 + (bug.hy ? 0 : bug.stage);
+    if (t.power >= 1) atk *= 1.10;
+    if (t.shell >= 1) hp *= 1.12;
+    if (t.shell >= 2) def *= 1.12;
+    if (t.speed >= 1) spd += 3;
+    return {
+      hp: Math.round(hp), atk: Math.round(atk * 10) / 10, def: Math.round(def * 10) / 10, spd: Math.round(spd),
+      crit: 0.08 + (t.power >= 3 ? 0.15 : 0), dodge: t.speed >= 2 ? 0.1 : 0, thorns: t.shell >= 3 ? 0.15 : 0,
+      specBoost: t.power >= 2 ? 1.2 : 1, cdMax: t.speed >= 3 ? 2 : 3,
+    };
+  }
+  const xpToNext = (level) => 15 + level * 10;
+  function addXp(bug, amount) {
+    const ups = [];
+    if (bug.level >= MAX_LEVEL) return ups;
+    bug.xp += amount;
+    while (bug.level < MAX_LEVEL && bug.xp >= xpToNext(bug.level)) { bug.xp -= xpToNext(bug.level); bug.level++; ups.push(bug.level); }
+    if (bug.level >= MAX_LEVEL) bug.xp = 0;
+    return ups;
+  }
+  const canEvolve = (bug) => !bug.hy && bug.stage < 2 && bug.level >= EVOLVE_AT[bug.stage];
+  function evolve(bug) { if (!canEvolve(bug)) return false; bug.stage++; return true; }
+  const talentPoints = (bug) => (bug.level - 1) - (bug.talents.power + bug.talents.shell + bug.talents.speed);
+  function learnTalent(bug, branch) {
+    if (!TALENTS[branch] || talentPoints(bug) < 1 || bug.talents[branch] >= 3) return false;
+    bug.talents[branch]++; return true;
+  }
+  const canSplice = (a, b) => !!a && !!b && a.id !== b.id && a.level >= 3 && b.level >= 3;
+  const SPLICE_COST = 60;
+  function splice(a, b) {
+    const sa = a.hy ? a.hy.a : a.sp, sb = b.hy ? b.hy.b : b.sp;
+    const bug = makeBug(null, 1, 0);
+    bug.hy = { a: sa, b: sb };
+    return bug;
+  }
+
+  // --- Eggs ---
+  function rollRarity(weights, rng) {
+    const total = weights.common + weights.rare + weights.epic; let r = rng() * total;
+    for (const k of RARITY_ORDER) { if ((r -= weights[k]) < 0) return k; }
+    return 'common';
+  }
+  const EGG_WEIGHTS = { quick: { common: 70, rare: 25, epic: 5 }, story: { common: 55, rare: 35, epic: 10 }, boss: { common: 0, rare: 60, epic: 40 }, daily: { common: 0, rare: 55, epic: 45 } };
+  const makeEgg = (rarity) => ({ rarity, left: HATCH_WINS[rarity] });
+  function hatch(egg, rng) {
+    const pool = SPECIES_IDS.filter((id) => SPECIES[id].rarity === egg.rarity);
+    return makeBug(pick(pool, rng), 1, 0);
+  }
+
+  // --- Battle ---
+  function makeFighter(bug, opts = {}) {
+    const s = bugStats(bug);
+    const hp = Math.round(s.hp * (opts.hpScale || 1));
+    return {
+      name: opts.name || bugName(bug), level: bug.level, look: bugLook(bug), stage: bug.hy ? 0 : bug.stage,
+      type: bugType(bug), special: SPECIALS[bugSpecialId(bug)], specialType: bugSpecialType(bug),
+      maxHp: hp, hp, atk: s.atk * (opts.atkScale || 1), def: s.def, spd: s.spd, crit: s.crit, dodge: s.dodge, thorns: s.thorns,
+      specBoost: s.specBoost, cdMax: s.cdMax, cd: 0, shield: 0, poison: 0, stun: false, slow: 0, guard: false,
+    };
+  }
+  function newBattle(pBug, eBug, mods = [], opts = {}) {
+    return { p: makeFighter(pBug, opts.p || {}), e: makeFighter(eBug, opts.e || {}), mods: mods.slice(), turn: 1, over: false, winner: null };
+  }
+  const modSum = (B, key) => B.mods.reduce((s, id) => s + (MODS[id][key] || 0), 0);
+  const effSpd = (B, f) => f.spd + modSum(B, 'spd') - (f.slow > 0 ? 5 : 0);
+
+  function dealHit(B, side, power, type, isSpecial, rng, ev) {
+    const A = B[side], oside = side === 'p' ? 'e' : 'p', D = B[oside];
+    if (rng() < D.dodge) { ev.push({ k: 'miss', who: oside }); return 0; }
+    let mult = typeMult(type, D.type) * (1 + modSum(B, 'dmg'));
+    for (const id of B.mods) if (MODS[id].typeBoost === type) mult *= 1 + MODS[id].boost;
+    const crit = rng() < A.crit + modSum(B, 'crit');
+    let dmg = power * (A.atk / D.def) * mult * (crit ? 1.6 : 1) * (0.8 + 0.4 * rng());
+    if (isSpecial) dmg *= A.specBoost;
+    if (D.guard) dmg *= 0.4;
+    dmg = Math.max(1, Math.round(dmg));
+    let toHp = dmg;
+    if (D.shield > 0) { const ab = Math.min(D.shield, toHp); D.shield -= ab; toHp -= ab; }
+    D.hp = Math.max(0, D.hp - toHp);
+    ev.push({ k: 'hit', who: oside, amt: dmg, crit, eff: mult >= 1.15 ? 'super' : mult < 0.9 ? 'weak' : '', hp: D.hp, shielded: dmg - toHp });
+    if (D.thorns > 0 && toHp > 0) {
+      const r = Math.max(1, Math.round(toHp * D.thorns)); A.hp = Math.max(0, A.hp - r);
+      ev.push({ k: 'hit', who: side, amt: r, crit: false, eff: '', hp: A.hp, thorns: true });
+    }
+    return toHp;
+  }
+
+  function act(B, side, move, rng, ev) {
+    const A = B[side], oside = side === 'p' ? 'e' : 'p', D = B[oside];
+    if (A.hp <= 0 || D.hp <= 0) return;
+    if (A.stun) { A.stun = false; ev.push({ k: 'log', text: `${A.name} is stunned and can't move!` }); return; }
+    if (move === 'guard') return; // handled at start of turn
+    ev.push({ k: 'act', who: side });
+    if (move === 'special' && A.cd === 0) {
+      const sp = A.special; A.cd = A.cdMax;
+      ev.push({ k: 'log', text: `${A.name} uses ${sp.name}!` });
+      if (sp.shield) { A.shield = Math.round(A.maxHp * sp.shield); ev.push({ k: 'status', who: side, text: `Shield ${A.shield}` }); }
+      if (sp.power > 0) {
+        const [lo, hi] = sp.hits || [1, 1];
+        const n = lo + Math.floor(rng() * (hi - lo + 1));
+        let total = 0;
+        for (let i = 0; i < n && D.hp > 0; i++) total += dealHit(B, side, sp.power, A.specialType, true, rng, ev);
+        if (n > 1) ev.push({ k: 'log', text: `Hit ${n} times!` });
+        if (D.hp > 0) {
+          if (sp.poison) { D.poison = 3; ev.push({ k: 'status', who: oside, text: 'Poisoned' }); }
+          if (sp.slow) { D.slow = sp.slow; ev.push({ k: 'status', who: oside, text: 'Slowed' }); }
+          if (sp.stun && rng() < sp.stun) { D.stun = true; ev.push({ k: 'status', who: oside, text: 'Stunned' }); }
+        }
+        if (sp.lifesteal && total > 0) { const h = Math.round(total * sp.lifesteal); A.hp = Math.min(A.maxHp, A.hp + h); ev.push({ k: 'heal', who: side, amt: h, hp: A.hp }); }
+      }
+    } else {
+      ev.push({ k: 'log', text: `${A.name} strikes.` });
+      dealHit(B, side, 20, A.type, false, rng, ev);
+    }
+  }
+
+  function resolveTurn(B, pMove, eMove, rng = Math.random) {
+    const ev = [];
+    if (B.over) return ev;
+    const moves = { p: pMove, e: eMove };
+    for (const s of ['p', 'e']) {
+      const f = B[s];
+      if (moves[s] === 'special' && f.cd > 0) moves[s] = 'strike';
+      f.guard = moves[s] === 'guard' && !f.stun;
+      if (f.guard) {
+        const h = Math.round(f.maxHp * 0.08 * (B.mods.some((m) => MODS[m].guardHeal) ? 2 : 1));
+        f.hp = Math.min(f.maxHp, f.hp + h);
+        ev.push({ k: 'log', text: `${f.name} guards.` }, { k: 'heal', who: s, amt: h, hp: f.hp });
+      }
+    }
+    const sp = effSpd(B, B.p), se = effSpd(B, B.e);
+    const order = sp > se || (sp === se && rng() < 0.5) ? ['p', 'e'] : ['e', 'p'];
+    for (const s of order) act(B, s, moves[s], rng, ev);
+    // end of turn
+    const tick = modSum(B, 'tick');
+    for (const s of ['p', 'e']) {
+      const f = B[s];
+      if (f.hp > 0 && f.poison > 0) { const d = Math.max(1, Math.round(f.maxHp * 0.06)); f.hp = Math.max(0, f.hp - d); f.poison--; ev.push({ k: 'hit', who: s, amt: d, crit: false, eff: '', hp: f.hp, dot: 'poison' }); }
+      if (f.hp > 0 && tick) { f.hp = Math.max(0, f.hp - tick); ev.push({ k: 'hit', who: s, amt: tick, crit: false, eff: '', hp: f.hp, dot: 'heat' }); }
+      if (f.hp > 0 && B.turn >= 10) { const d = Math.max(1, Math.round(f.maxHp * 0.05 * (B.turn - 9))); f.hp = Math.max(0, f.hp - d); ev.push({ k: 'hit', who: s, amt: d, crit: false, eff: '', hp: f.hp, dot: 'shrink' }); }
+      if (f.slow > 0) f.slow--;
+      if (f.cd > 0) f.cd--;
+      f.guard = false;
+    }
+    B.turn++;
+    if (B.p.hp <= 0 || B.e.hp <= 0) {
+      B.over = true;
+      B.winner = B.p.hp <= 0 && B.e.hp <= 0 ? (B.p.hp >= B.e.hp ? 'p' : 'e') : B.p.hp > 0 ? 'p' : 'e';
+      ev.push({ k: 'end', winner: B.winner });
+    }
+    return ev;
+  }
+
+  function aiMove(B, side = 'e', rng = Math.random) {
+    const me = B[side], foe = B[side === 'e' ? 'p' : 'e'];
+    if (me.cd === 0) {
+      if (me.special.shield) { if (me.hp < me.maxHp * 0.7 && me.shield === 0) return 'special'; }
+      else if (rng() < 0.75) return 'special';
+    }
+    const foeThreat = foe.cd === 0 && foe.special.power >= 18;
+    if (me.hp < me.maxHp * 0.35 && rng() < (foeThreat ? 0.55 : 0.3)) return 'guard';
+    return 'strike';
+  }
+
+  // Rewards
+  const winXp = (enemyLevel) => 12 + enemyLevel * 5;
+  const winAmber = (enemyLevel) => 15 + enemyLevel * 2;
+
+  function enemyFor(sp, lv, stage) {
+    const st = stage != null ? stage : lv >= 10 ? 2 : lv >= 5 ? 1 : 0;
+    const bug = makeBug(sp, lv, st);
+    const pts = lv - 1, order = ['power', 'shell', 'speed'];
+    for (let i = 0; i < Math.min(pts, 6); i++) bug.talents[order[i % 3]] = Math.min(3, bug.talents[order[i % 3]] + 1);
+    return bug;
+  }
+  function randomHybrid(rng, lv) {
+    const a = pick(SPECIES_IDS, rng); let b = pick(SPECIES_IDS, rng); if (b === a) b = SPECIES_IDS[(SPECIES_IDS.indexOf(a) + 3) % SPECIES_IDS.length];
+    const bug = makeBug(null, lv, 0); bug.hy = { a, b };
+    const order = ['power', 'shell', 'speed'];
+    for (let i = 0; i < Math.min(lv - 1, 6); i++) bug.talents[order[i % 3]]++;
+    return bug;
+  }
+  function dailyChallenge(key = dateKey(), playerLevel = 1) {
+    const rng = mulberry32(hashStr('swarmborn-daily-' + key));
+    const lv = Math.max(3, Math.min(MAX_LEVEL, playerLevel + 1));
+    const enemy = randomHybrid(rng, lv);
+    const mod = pick(MOD_IDS, rng);
+    return { key, enemy, mod };
+  }
+
+  // Trader offers rotate every 3 wins
+  function traderOffers(seed) {
+    const rng = mulberry32(hashStr('trader-' + seed));
+    const swapA = pick(SPECIES_IDS, rng);
+    const giveType = pick(Object.keys(TYPES), rng);
+    const lv = 3 + Math.floor(rng() * 5);
+    return [
+      { id: `${seed}-a`, kind: 'bugForEgg', give: { rarity: 'common' }, get: { egg: 'rare' }, text: 'Any Common bug for a Rare egg' },
+      { id: `${seed}-b`, kind: 'amberForEgg', give: { amber: 140 }, get: { egg: 'epic' }, text: '140 amber for an Epic egg' },
+      { id: `${seed}-c`, kind: 'swap', give: { type: giveType, minLevel: Math.max(2, lv - 2) }, get: { sp: swapA, level: lv },
+        text: `Any ${TYPES[giveType].name} bug Lv ${Math.max(2, lv - 2)}+ for a Lv ${lv} ${SPECIES[swapA].names[0]}` },
+    ];
+  }
+
+  // Friend trade codes. Untrusted input: decode validates and clamps everything.
+  function encodeBug(bug, nonce) {
+    const o = { v: 1, sp: bug.sp, hy: bug.hy, l: bug.level, s: bug.stage, t: bug.talents, n: nonce };
+    const json = JSON.stringify(o);
+    const b64 = typeof btoa === 'function' ? btoa(json) : Buffer.from(json).toString('base64');
+    return 'SWB1-' + b64 + '-' + (hashStr(b64) % 9973).toString(36);
+  }
+  function decodeBug(code) {
+    try {
+      const m = /^SWB1-([A-Za-z0-9+/=]+)-([0-9a-z]+)$/.exec(String(code).trim());
+      if (!m || (hashStr(m[1]) % 9973).toString(36) !== m[2]) return null;
+      const json = typeof atob === 'function' ? atob(m[1]) : Buffer.from(m[1], 'base64').toString();
+      const o = JSON.parse(json);
+      if (!o || o.v !== 1 || typeof o.n !== 'string' || o.n.length > 32) return null;
+      const lv = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(o.l) || 1)));
+      let bug;
+      if (o.hy) {
+        if (!SPECIES[o.hy.a] || !SPECIES[o.hy.b]) return null;
+        bug = makeBug(null, lv, 0); bug.hy = { a: o.hy.a, b: o.hy.b };
+      } else {
+        if (!SPECIES[o.sp]) return null;
+        const maxStage = lv >= EVOLVE_AT[1] ? 2 : lv >= EVOLVE_AT[0] ? 1 : 0;
+        bug = makeBug(o.sp, lv, Math.max(0, Math.min(maxStage, Math.floor(Number(o.s) || 0))));
+      }
+      let budget = lv - 1;
+      for (const k of ['power', 'shell', 'speed']) {
+        const v = Math.max(0, Math.min(3, Math.floor(Number(o.t && o.t[k]) || 0), budget));
+        bug.talents[k] = v; budget -= v;
+      }
+      return { bug, nonce: o.n };
+    } catch (e) { return null; }
+  }
+
+  return {
+    TYPES, SPECIALS, SPECIES, SPECIES_IDS, RARITY_ORDER, HATCH_WINS, MAX_EGGS, MAX_LEVEL, EVOLVE_AT, TALENTS, MODS, MOD_IDS, BIOMES, COMING_SOON,
+    EGG_WEIGHTS, SPLICE_COST,
+    typeMult, mulberry32, hashStr, pick, dateKey, makeBug, isHybrid, bugType, bugName, hybridName, bugLook, bugSpecialId, bugStats,
+    xpToNext, addXp, canEvolve, evolve, talentPoints, learnTalent, canSplice, splice, rollRarity, makeEgg, hatch,
+    makeFighter, newBattle, resolveTurn, aiMove, winXp, winAmber, enemyFor, randomHybrid, dailyChallenge, traderOffers, encodeBug, decodeBug,
+  };
+})();
+if (typeof window !== 'undefined') window.SW = SW;
+if (typeof module !== 'undefined') module.exports = SW;
+</script>
+
+<script id="ui">
+/* ===== SWARMBORN UI ===== */
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T = (ms) => reduced ? 60 : ms;
+
+// ---------- Bug art (procedural SVG, top-down) ----------
+let gid = 0;
+function bugSVG(look, stage = 0, flip = false) {
+  const p = look.parts, c1 = look.c1, c2 = look.c2, id = 'g' + (++gid);
+  const sc = 1 + stage * 0.07;
+  let s = '';
+  const legW = p.thin ? 2.2 : 2.8, long = p.longLegs ? 1.35 : 1;
+  const sym = (d) => `<path d="${d}"/><path d="${d}" transform="translate(100 0) scale(-1 1)"/>`;
+  if (stage >= 2) s += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${c2}" stop-opacity=".45"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="52" r="48" fill="url(#${id})"/>`;
+  // legs
+  if (p.segmented) {
+    s += `<g stroke="${c1}" stroke-width="2" stroke-linecap="round" fill="none">`;
+    for (let i = 0; i < 9; i++) { const y = 30 + i * 6.2; s += sym(`M46 ${y} L36 ${y - 3} L31 ${y + 2}`); }
+    s += `</g>`;
+  } else {
+    const L = {
+      2: [[[-20, 4], [-30, 18]], [[-20, 10], [-26, 30]]],
+      3: [[[-18, -8], [-27, -20]], [[-21, 0], [-32, 3]], [[-19, 8], [-27, 24]]],
+      4: [[[-17, -10], [-25, -24]], [[-21, -3], [-32, -8]], [[-21, 4], [-32, 11]], [[-17, 11], [-25, 27]]],
+    }[p.legs || 3];
+    s += `<g stroke="${c1}" stroke-width="${legW}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".95">`;
+    L.forEach(([k, f], i) => { const oy = 46 + (i - (L.length - 1) / 2) * 3.5; s += sym(`M46 ${oy} L${50 + k[0] * long} ${oy + k[1] * long * 0.9} L${50 + f[0] * long} ${oy + f[1] * long * 0.9}`); });
+    s += `</g>`;
+  }
+  // tail
+  if (p.tail) {
+    const pts = [[50, 82, 4.6], [53, 89, 4.2], [60, 93, 3.9], [67, 90, 3.6], [70, 83, 3.3]];
+    s += pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r * sc}" fill="${c1}" stroke="${c2}" stroke-width=".8"/>`).join('');
+    s += `<path d="M70 80 L66 71 L74 76 Z" fill="${c2}"/>`;
+  }
+  if (p.stinger) s += `<path d="M46.5 81 L50 92 L53.5 81 Z" fill="${c2}"/>`;
+  // body
+  if (p.segmented) {
+    for (let i = 0; i < 10; i++) s += `<ellipse cx="50" cy="${28 + i * 6.2}" rx="${6.2 - Math.abs(i - 4) * 0.25}" ry="3.8" fill="${i % 2 ? c1 : c2}" stroke="${c1}" stroke-width=".8"/>`;
+    s += `<circle cx="50" cy="22" r="6" fill="${c1}"/>`;
+  } else {
+    const aw = (p.wide ? 16 : p.thin ? 10.5 : 13) * sc, ah = (p.wide ? 18 : 17) * sc;
+    s += `<ellipse cx="50" cy="${64}" rx="${aw}" ry="${ah}" fill="${c1}"/>`;
+    if (p.banded) for (let i = -2; i <= 2; i++) s += `<path d="M${50 - aw * 0.92} ${64 + i * 6} Q50 ${64 + i * 6 + 4} ${50 + aw * 0.92} ${64 + i * 6}" stroke="${c2}" stroke-width="1.6" fill="none" opacity=".85"/>`;
+    if (p.shell) s += `<path d="M50 ${64 - ah} V${64 + ah}" stroke="${c2}" stroke-width="1.4" opacity=".7"/><ellipse cx="${50 - aw * 0.42}" cy="58" rx="${aw * 0.22}" ry="${ah * 0.45}" fill="#fff" opacity=".18"/>`;
+    if (p.mark) s += `<path d="M50 56 L45 63 L50 70 L55 63 Z" fill="${c2}"/>`;
+    if (!p.banded && !p.shell && !p.mark) s += `<ellipse cx="${50 - aw * 0.35}" cy="59" rx="${aw * 0.25}" ry="${ah * 0.4}" fill="#fff" opacity=".15"/>`;
+    if (stage >= 1) { for (const y of [56, 64, 72]) s += sym(`M${50 - aw + 0.5} ${y} l-4 -2 l3 4 z`).replace(/<path /g, `<path fill="${c2}" `); }
+    s += `<ellipse cx="50" cy="44" rx="${(p.wide ? 10.5 : 8.5) * sc}" ry="${7.5 * sc}" fill="${c1}" stroke="${c2}" stroke-width=".7"/>`;
+    s += `<circle cx="50" cy="31" r="${(p.fangs && !p.longLegs ? 7.5 : 6.5) * sc}" fill="${c1}"/>`;
+  }
+  const hy = p.segmented ? 22 : 31;
+  // wings over body
+  if (p.wings) s += `<g fill="#ffffff" fill-opacity=".16" stroke="#ffffff" stroke-opacity=".4" stroke-width=".8"><ellipse cx="39" cy="58" rx="8" ry="21" transform="rotate(18 39 58)"/><ellipse cx="61" cy="58" rx="8" ry="21" transform="rotate(-18 61 58)"/></g>`;
+  // head parts
+  const ap = `stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  if (p.antennae) s += `<g stroke="${c1}" stroke-width="1.6" ${ap}>${sym(`M47.5 ${hy - 5} Q42 ${hy - 16} 34 ${hy - 21}`)}</g>`;
+  if (p.pincers) s += `<g stroke="${c1}" stroke-width="3.4" ${ap}>${sym(`M45 ${hy + 1} Q33 ${hy - 3} 31 ${hy - 13}`)}</g><g fill="${c1}" stroke="${c2}" stroke-width=".8">${sym(`M31 ${hy - 13} m-5 0 a5.5 6.5 0 1 1 10 -1 l-3 -5 l-2 5 z`)}</g>`;
+  if (p.horn) s += `<path d="M50 ${hy - 4} L50 ${hy - 18} M50 ${hy - 14} L45 ${hy - 20} M50 ${hy - 14} L55 ${hy - 20}" stroke="${c2}" stroke-width="3" ${ap}/>`;
+  if (p.scythes) s += `<g stroke="${c1}" stroke-width="3.6" ${ap}>${sym(`M45 ${hy + 9} L33 ${hy + 1} L40 ${hy - 10}`)}</g><g stroke="${c2}" stroke-width="1.2" ${ap}>${sym(`M34 ${hy} L39 ${hy - 8}`)}</g>`;
+  if (p.fangs) s += `<g stroke="${c2}" stroke-width="2.2" ${ap}>${sym(`M47 ${hy - 5} q-3 -5 1 -8`)}</g>`;
+  // eyes
+  s += `<circle cx="46.6" cy="${hy - 2.5}" r="1.6" fill="${c2}"/><circle cx="53.4" cy="${hy - 2.5}" r="1.6" fill="${c2}"/>`;
+  const tr = flip ? ' transform="rotate(180 50 50)"' : '';
+  return `<svg viewBox="-2 0 104 100" aria-hidden="true"><g${tr}>${s}</g></svg>`;
+}
+const bugArt = (bug, flip) => `<div class="bugwrap">${bugSVG(SW.bugLook(bug), bug.hy ? 0 : bug.stage, flip)}</div>`;
+const typeChip = (t) => `<span class="type t-${t}">${SW.TYPES[t].name}</span>`;
+const bugTypes = (bug) => bug.hy ? (SW.SPECIES[bug.hy.a].type === SW.SPECIES[bug.hy.b].type ? typeChip(SW.SPECIES[bug.hy.a].type) : typeChip(SW.SPECIES[bug.hy.a].type) + ' ' + typeChip(SW.SPECIES[bug.hy.b].type)) : typeChip(SW.bugType(bug));
+
+// ---------- State ----------
+const KEY = 'swarmborn.save.v1';
+const fresh = () => ({ v: 1, player: '', bugs: [], active: null, amber: 60, eggs: [], dex: {}, hybrids: [], story: { b: 0, f: 0, done: false }, wins: 0, daily: '', tradeDone: [], codes: [], tut: false, nextId: 1, onboarded: false });
+let S = fresh();
+function load() { try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); if (d && d.v === 1) S = Object.assign(fresh(), d); } } catch (e) { /* storage unavailable: play without saving */ } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+const activeBug = () => S.bugs.find((b) => b.id === S.active) || S.bugs[0];
+function addBug(bug) {
+  bug.id = S.nextId++; S.bugs.push(bug); markDex(bug);
+  if (!S.active) S.active = bug.id;
+  return bug;
+}
+function markDex(bug) {
+  if (bug.hy) { const n = SW.hybridName(bug.hy.a, bug.hy.b); if (!S.hybrids.includes(n)) S.hybrids.push(n); return; }
+  const d = S.dex[bug.sp] || [0, 0, 0]; d[bug.stage] = 1; S.dex[bug.sp] = d;
+}
+
+// ---------- Shell / nav ----------
+let tab = 'arena', sub = null; // sub: {view:'bug', id} | {view:'story'}
+const app = $('#app');
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 2200); }
+function setTab(t) { tab = t; sub = null; render(); app.scrollTop = 0; }
+document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+function render() {
+  const onb = !S.onboarded;
+  $('#topbar').hidden = onb; $('#tabs').hidden = onb;
+  $('#amberVal').textContent = S.amber;
+  document.querySelectorAll('nav.tabs button').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('#eggDot').hidden = !S.eggs.some((e) => e.left <= 0);
+  if (onb) return renderOnboard();
+  if (sub && sub.view === 'bug') return renderBugDetail(sub.id);
+  if (sub && sub.view === 'story') return renderStory();
+  ({ arena: renderArena, bugs: renderBugs, lab: renderLab, eggs: renderEggs, trade: renderTrade })[tab]();
+}
+
+// ---------- Onboarding ----------
+let starterPick = 'scorpion';
+function renderOnboard() {
+  const starters = ['scorpion', 'spider', 'beetle'];
+  app.innerHTML = `<div class="onb">
+    <div class="stack"><span class="label">Insect arena</span><h1>SWARM<b>BORN</b></h1>
+    <p class="muted">Raise bugs, evolve them, splice hybrids in the lab and fight in the arena. Fights take under a minute.</p></div>
+    <div class="stack"><label class="label" for="pname">Your keeper name</label><input type="text" id="pname" maxlength="16" placeholder="Keeper" value="${esc(S.player)}"></div>
+    <div class="stack"><span class="label">Choose your first bug</span>
+      <div class="starters">${starters.map((sp) => { const b = SW.makeBug(sp); return `<button class="starter" data-sp="${sp}" aria-pressed="${sp === starterPick}">${bugArt(b)}<b>${SW.SPECIES[sp].names[0]}</b>${typeChip(SW.SPECIES[sp].type)}</button>`; }).join('')}</div>
+      <p class="small muted" id="starterInfo"></p>
+    </div>
+    <div class="card small"><span class="label">Type rule</span><p style="margin-top:6px">${typeChip('venom')} beats ${typeChip('swarm')} · ${typeChip('swarm')} beats ${typeChip('armor')} · ${typeChip('armor')} beats ${typeChip('venom')}. Super-effective hits deal 1.2× and resisted hits 0.85×.</p></div>
+    <button class="btn primary block" id="startBtn">Start tutorial fight</button>
+  </div>`;
+  const info = () => { const sp = SW.SPECIES[starterPick]; $('#starterInfo').textContent = `${sp.names[0]}: special move ${SW.SPECIALS[sp.special].name}. ${SW.SPECIALS[sp.special].desc}`; };
+  info();
+  app.querySelectorAll('.starter').forEach((b) => b.addEventListener('click', () => { starterPick = b.dataset.sp; app.querySelectorAll('.starter').forEach((x) => x.setAttribute('aria-pressed', x === b)); info(); }));
+  $('#startBtn').addEventListener('click', () => {
+    S.player = ($('#pname').value || 'Keeper').trim().slice(0, 16) || 'Keeper';
+    S.bugs = []; S.active = null; addBug(SW.makeBug(starterPick)); S.onboarded = true; save();
+    const enemy = SW.makeBug('ant', 1, 0);
+    startBattle({ title: 'Tutorial', enemy, mods: [], tutorial: true, eOpts: { hpScale: 0.75, atkScale: 0.7 }, reward: { xp: 20, amber: 20, egg: 'common' } });
+  });
+}
+
+// ---------- Arena hub ----------
+function renderArena() {
+  const bug = activeBug();
+  const daily = SW.dailyChallenge(SW.dateKey(), bug.level);
+  const dailyDone = S.daily === daily.key;
+  const bi = Math.min(S.story.b, SW.BIOMES.length - 1);
+  const storyTxt = S.story.done ? 'Campaign cleared. Replay any fight.' : `${SW.BIOMES[bi].name} · fight ${S.story.f + 1} of 5`;
+  app.innerHTML = `
+  <section class="mode-hero">
+    <div class="stack" style="gap:6px;min-width:0">
+      <span class="label">Active bug</span>
+      <h2>${esc(SW.bugName(bug))}</h2>
+      <div class="row wrap" style="gap:6px">${bugTypes(bug)}<span class="small muted num">Lv ${bug.level}</span></div>
+      <div class="bar" style="margin-top:4px"><i style="width:${bug.level >= SW.MAX_LEVEL ? 100 : Math.round(bug.xp / SW.xpToNext(bug.level) * 100)}%"></i></div>
+      <button class="btn primary" id="quickBtn" style="margin-top:6px">Quick fight</button>
+    </div>
+    ${bugArt(bug)}
+  </section>
+  <div class="mode-list">
+    <button class="mode" id="storyBtn"><span class="label">Story</span><h3>Campaign</h3><span class="small">${storyTxt}</span></button>
+    <button class="mode ${dailyDone ? 'done' : ''}" id="dailyBtn"><span class="label">Daily · ${daily.key.slice(5)}</span><h3>Challenge</h3><span class="small">${dailyDone ? 'Done today. Back tomorrow.' : `${SW.MODS[daily.mod].name} vs a hybrid. Prize: rare+ egg.`}</span></button>
+    <button class="mode" id="vsBtn"><span class="label">Multiplayer</span><h3>Local VS</h3><span class="small">Two keepers, one phone. Pass and play.</span></button>
+    <button class="mode" id="chaosBtn"><span class="label">Experimental</span><h3>Chaos</h3><span class="small">Random hybrids, three arena modifiers at once.</span></button>
+  </div>
+  <div class="card small stack"><span class="label">Type rule</span><div class="typechart">${typeChip('venom')} › ${typeChip('swarm')} › ${typeChip('armor')} › ${typeChip('venom')}</div><p class="muted" style="text-align:center">Each type deals 1.2× to the next one in the loop.</p></div>`;
+  $('#quickBtn').onclick = quickFight;
+  $('#storyBtn').onclick = () => { sub = { view: 'story' }; render(); };
+  $('#dailyBtn').onclick = () => {
+    if (dailyDone) return toast('Daily challenge already cleared today.');
+    startBattle({ title: 'Daily Challenge', enemy: daily.enemy, mods: [daily.mod], reward: { xp: SW.winXp(daily.enemy.level), amber: 60, eggW: 'daily' }, onWin: () => { S.daily = daily.key; } });
+  };
+  $('#vsBtn').onclick = openVsSetup;
+  $('#chaosBtn').onclick = () => {
+    const rng = Math.random; const mods = []; while (mods.length < 3) { const m = SW.pick(SW.MOD_IDS, rng); if (!mods.includes(m)) mods.push(m); }
+    const me = SW.randomHybrid(rng, 8), foe = SW.randomHybrid(rng, 8);
+    startBattle({ title: 'Chaos', player: me, enemy: foe, mods, chaos: true, reward: { amber: 30 } });
+  };
+}
+function quickFight() {
+  const bug = activeBug(); const rng = Math.random;
+  const lv = Math.max(1, Math.min(SW.MAX_LEVEL, bug.level + Math.floor(rng() * 3) - 1));
+  const enemy = SW.enemyFor(SW.pick(SW.SPECIES_IDS, rng), lv);
+  const mods = rng() < 0.5 ? [SW.pick(SW.MOD_IDS, rng)] : [];
+  startBattle({ title: 'Quick Fight', enemy, mods, reward: { xp: SW.winXp(lv), amber: SW.winAmber(lv), eggW: 'quick', eggChance: 0.45 } });
+}
+
+// ---------- Story ----------
+function renderStory() {
+  const prog = S.story;
+  app.innerHTML = `<div class="row between"><button class="btn sm" id="back">‹ Arena</button><span class="label">Story campaign</span></div>
+  <div class="biomes">${SW.BIOMES.map((b, i) => {
+    const unlocked = S.story.done || i <= prog.b; const cleared = S.story.done || i < prog.b;
+    const steps = [0, 1, 2, 3, 4].map((f) => `<i class="${f === 4 ? 'boss ' : ''}${cleared || (i === prog.b && f < prog.f) ? 'on' : ''}"></i>`).join('');
+    return `<div class="card biome ${unlocked ? '' : 'locked-tile'}"><div style="min-width:0"><h3>${b.name}</h3><p class="small muted">${b.blurb}</p><p class="small" style="margin-top:4px">Boss: ${b.boss.name} · Lv ${b.boss.lv}</p><div class="steps">${steps}</div></div>
+      ${unlocked ? `<button class="btn ${cleared ? '' : 'primary'} sm" data-b="${i}">${cleared ? 'Replay' : 'Fight'}</button>` : '<span class="small muted">Locked</span>'}</div>`;
+  }).join('')}
+  ${SW.COMING_SOON.map((c) => `<div class="card biome locked-tile"><div><h3>${c.name}</h3><p class="small muted">${c.blurb}</p></div><span class="tag">Soon</span></div>`).join('')}</div>`;
+  $('#back').onclick = () => { sub = null; render(); };
+  app.querySelectorAll('[data-b]').forEach((btn) => btn.onclick = () => {
+    const i = +btn.dataset.b, b = SW.BIOMES[i];
+    const cleared = S.story.done || i < prog.b;
+    const f = cleared ? Math.floor(Math.random() * 5) : prog.f;
+    const isBoss = f === 4; const spec = isBoss ? b.boss : b.fights[f];
+    const enemy = SW.enemyFor(spec.sp, spec.lv, spec.stage);
+    const mod = SW.pick(b.mods, Math.random);
+    startBattle({
+      title: `${b.name} · ${isBoss ? 'Boss' : 'Fight ' + (f + 1)}`, enemy, enemyName: isBoss ? b.boss.name : null, mods: [mod],
+      eOpts: isBoss ? { hpScale: 1.3 } : {},
+      reward: { xp: SW.winXp(spec.lv) + (isBoss ? 20 : 0), amber: SW.winAmber(spec.lv) + (isBoss ? 40 : 0), eggW: isBoss ? 'boss' : 'story', eggChance: isBoss && !cleared ? 1 : 0.5 },
+      onWin: () => {
+        if (cleared) return;
+        S.story.f++;
+        if (S.story.f > 4) { S.story.f = 0; S.story.b++; if (S.story.b >= SW.BIOMES.length) { S.story.done = true; S.story.b = SW.BIOMES.length - 1; } }
+      },
+      back: 'story',
+    });
+  });
+}
+
+// ---------- Bugs ----------
+function renderBugs() {
+  const sorted = S.bugs.slice().sort((a, b) => (b.id === S.active) - (a.id === S.active) || b.level - a.level);
+  app.innerHTML = `<div class="row between"><h2>Your bugs</h2><span class="small muted num">${S.bugs.length} owned</span></div>
+  <div class="buglist">${sorted.map((b) => {
+    const flags = [b.id === S.active ? 'Active' : '', SW.canEvolve(b) ? 'Can evolve' : '', SW.talentPoints(b) > 0 ? `${SW.talentPoints(b)} talent pt` : ''].filter(Boolean).join(' · ');
+    return `<button class="bugrow ${b.id === S.active ? 'active' : ''}" data-id="${b.id}">${bugArt(b)}<div style="min-width:0"><h3>${esc(SW.bugName(b))}</h3><div class="row wrap" style="gap:6px;margin-top:2px">${bugTypes(b)}${b.hy ? '<span class="tag">Hybrid</span>' : ''}</div>${flags ? `<div class="tag" style="margin-top:4px">${flags}</div>` : ''}</div><span class="num" style="font-family:var(--font-display)">Lv ${b.level}</span></button>`;
+  }).join('')}</div>`;
+  app.querySelectorAll('.bugrow').forEach((r) => r.onclick = () => { sub = { view: 'bug', id: +r.dataset.id }; render(); app.scrollTop = 0; });
+}
+function renderBugDetail(id) {
+  const bug = S.bugs.find((b) => b.id === id); if (!bug) { sub = null; return render(); }
+  const st = SW.bugStats(bug), spec = SW.SPECIALS[SW.bugSpecialId(bug)];
+  const pts = SW.talentPoints(bug);
+  const evoRow = bug.hy
+    ? `<div class="card small"><span class="label">Hybrid</span><p style="margin-top:6px">Spliced from ${SW.SPECIES[bug.hy.a].names[0]} (body, ${SW.SPECIES[bug.hy.a].type}) and ${SW.SPECIES[bug.hy.b].names[0]} (special, ${SW.SPECIES[bug.hy.b].type}). Hybrids don't evolve, they start 25% stronger instead.</p></div>`
+    : `<div class="card stack"><span class="label">Evolution</span><div class="evo">${[0, 1, 2].map((s) => `${s ? '<span class="arrow">›</span>' : ''}<div class="${s > bug.stage ? 'locked' : ''}">${bugArt({ ...bug, stage: s })}<span>${SW.SPECIES[bug.sp].names[s]}${s ? `<br>Lv ${SW.EVOLVE_AT[s - 1]}` : ''}</span></div>`).join('')}</div>
+      ${SW.canEvolve(bug) ? `<button class="btn primary block" id="evoBtn">Evolve into ${SW.SPECIES[bug.sp].names[bug.stage + 1]}</button>` : ''}</div>`;
+  app.innerHTML = `<div class="row between"><button class="btn sm" id="back">‹ Bugs</button>${bug.id === S.active ? '<span class="tag">Active</span>' : '<button class="btn sm primary" id="setActive">Make active</button>'}</div>
+  <div class="detail-hero">${bugArt(bug)}<h2>${esc(SW.bugName(bug))}</h2><div class="row wrap" style="gap:6px;justify-content:center">${bugTypes(bug)}<span class="small muted num">Lv ${bug.level}${bug.level < SW.MAX_LEVEL ? ` · ${bug.xp}/${SW.xpToNext(bug.level)} XP` : ' · Max'}</span></div></div>
+  <div class="stats num"><div><b>${st.hp}</b><span class="label">HP</span></div><div><b>${Math.round(st.atk)}</b><span class="label">Atk</span></div><div><b>${Math.round(st.def)}</b><span class="label">Def</span></div><div><b>${st.spd}</b><span class="label">Spd</span></div></div>
+  <div class="card small"><span class="label">Special · recharge ${st.cdMax} turns</span><p style="margin-top:4px"><b>${spec.name}.</b> ${spec.desc}</p></div>
+  ${evoRow}
+  <div class="card stack"><div class="row between"><span class="label">Talent tree</span><span class="small ${pts ? 'tag' : 'muted'} num">${pts} point${pts === 1 ? '' : 's'}</span></div>
+    <div class="talents">${Object.entries(SW.TALENTS).map(([k, t]) => `<div class="tcol"><span class="label" style="text-align:center">${t.name}</span>${t.nodes.map((n, i) => {
+      const on = bug.talents[k] > i, can = !on && bug.talents[k] === i && pts > 0;
+      return `<button class="tnode ${on ? 'on' : can ? 'can' : ''}" ${can ? `data-t="${k}"` : 'disabled'}>${n}</button>`;
+    }).join('')}</div>`).join('')}</div>
+    <p class="small muted">Earn 1 point per level. Each branch unlocks top to bottom.</p></div>`;
+  $('#back').onclick = () => { sub = null; render(); };
+  const sa = $('#setActive'); if (sa) sa.onclick = () => { S.active = bug.id; save(); toast(`${SW.bugName(bug)} is now active.`); render(); };
+  const eb = $('#evoBtn'); if (eb) eb.onclick = () => { const old = SW.bugName(bug); SW.evolve(bug); markDex(bug); save(); toast(`${old} evolved into ${SW.bugName(bug)}!`); render(); };
+  app.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { SW.learnTalent(bug, b.dataset.t); save(); render(); });
+}
+
+// ---------- Lab ----------
+let labA = null, labB = null, labResult = null;
+function renderLab() {
+  const A = S.bugs.find((b) => b.id === labA), B = S.bugs.find((b) => b.id === labB);
+  const slot = (bug, label) => bug ? `<div class="slot filled">${bugArt(bug)}<b class="small">${esc(SW.bugName(bug))}</b><span class="small muted">${label}</span></div>` : `<div class="slot"><span class="plus">+</span><span class="small muted">${label}</span></div>`;
+  let preview = '';
+  if (A && B) {
+    const h = SW.splice(A, B); const st = SW.bugStats(h);
+    preview = `<div class="card result">${bugArt(h)}<h3>${SW.bugName(h)}</h3><div class="row wrap" style="gap:6px;justify-content:center">${bugTypes(h)}</div><p class="small muted">Lv 1 · HP ${st.hp} · Atk ${Math.round(st.atk)} · Def ${Math.round(st.def)} · Spd ${st.spd}</p><p class="small">Special: ${SW.SPECIALS[SW.bugSpecialId(h)].name}</p></div>`;
+  }
+  const can = SW.canSplice(A, B), cost = SW.SPLICE_COST;
+  app.innerHTML = `<div class="stack"><h2>Genetic lab</h2><p class="small muted">Splice two bugs (Lv 3+) into a cross-species hybrid. The first bug gives the body and type, the second gives its special move. Parents stay in your roster.</p></div>
+  <div class="slots">${slot(A, 'Body')}<span class="plus">×</span>${slot(B, 'Special')}</div>
+  ${preview}
+  <button class="btn primary block" id="spliceBtn" ${can && S.amber >= cost ? '' : 'disabled'}>Splice · ${cost} amber</button>
+  ${labResult ? `<p class="small" style="text-align:center">Last splice: <b>${esc(labResult)}</b> joined your bugs.</p>` : ''}
+  <div class="stack"><span class="label">Tap to fill Body, then Special</span>
+  <div class="picker">${S.bugs.map((b) => `<button class="pick" data-id="${b.id}" aria-pressed="${b.id === labA || b.id === labB}" ${b.level < 3 ? 'disabled' : ''}>${bugArt(b)}<span>${esc(SW.bugName(b)).slice(0, 12)}</span><span class="muted num">Lv ${b.level}</span></button>`).join('')}</div>
+  ${S.bugs.every((b) => b.level < 3) ? '<p class="small muted">None of your bugs are Lv 3 yet. Win a few quick fights first.</p>' : ''}</div>`;
+  app.querySelectorAll('.pick').forEach((p) => p.onclick = () => {
+    const id = +p.dataset.id;
+    if (id === labA) labA = null; else if (id === labB) labB = null; else if (!labA) labA = id; else if (!labB) labB = id; else { labA = labB; labB = id; }
+    labResult = null; render();
+  });
+  $('#spliceBtn').onclick = () => {
+    if (!SW.canSplice(A, B) || S.amber < cost) return;
+    S.amber -= cost; const h = addBug(SW.splice(A, B)); labResult = SW.bugName(h); labA = labB = null; save(); toast(`Hybrid created: ${labResult}`); render();
+  };
+}
+
+// ---------- Eggs ----------
+function renderEggs() {
+  const slots = [];
+  for (let i = 0; i < SW.MAX_EGGS; i++) {
+    const e = S.eggs[i];
+    if (!e) { slots.push(`<div class="egg empty"><div class="shape" style="border:1px dashed var(--line)"></div>Empty</div>`); continue; }
+    const ready = e.left <= 0;
+    slots.push(`<button class="egg ${ready ? 'ready' : ''}" data-i="${i}" ${ready ? '' : 'disabled'}><div class="shape r-${e.rarity}"></div><b style="text-transform:capitalize">${e.rarity}</b><span class="${ready ? 'tag' : 'muted'}">${ready ? 'Tap to hatch' : `${e.left} win${e.left === 1 ? '' : 's'}`}</span></button>`);
+  }
+  const ownedSpecies = SW.SPECIES_IDS.filter((id) => S.dex[id]).length;
+  app.innerHTML = `<div class="stack"><h2>Incubator</h2><p class="small muted">Wins drop eggs. Every win warms all eggs by one step. Common 2 wins, Rare 3, Epic 5.</p></div>
+  <div class="eggs">${slots.join('')}</div>
+  <div class="row between"><h2>Bug-dex</h2><span class="small muted num">${ownedSpecies}/${SW.SPECIES_IDS.length} species</span></div>
+  <div class="dex">${SW.SPECIES_IDS.map((id) => {
+    const d = S.dex[id] || [0, 0, 0], seen = d.some(Boolean), top = d[2] ? 2 : d[1] ? 1 : 0, sp = SW.SPECIES[id];
+    return `<div class="dexcell ${seen ? '' : 'unseen'}">${bugArt(SW.makeBug(id, 1, top))}<b>${seen ? sp.names[top] : '???'}</b><span class="type t-${sp.type}" style="font-size:.6rem">${sp.rarity}</span><div class="pips">${d.map((x) => `<i class="${x ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  }).join('')}</div>
+  <div class="card stack"><span class="label">Hybrids discovered · ${S.hybrids.length}</span><p class="small">${S.hybrids.length ? S.hybrids.map(esc).join(', ') : '<span class="muted">Splice bugs in the Lab to discover hybrids.</span>'}</p></div>`;
+  app.querySelectorAll('.egg[data-i]').forEach((b) => b.onclick = () => {
+    const i = +b.dataset.i; const e = S.eggs[i]; if (!e || e.left > 0) return;
+    S.eggs.splice(i, 1); const bug = addBug(SW.hatch(e, Math.random)); save();
+    showSheet(`<div class="result">${bugArt(bug)}<span class="label">${e.rarity} egg hatched</span><h2>${SW.bugName(bug)}</h2><div class="row wrap" style="gap:6px;justify-content:center">${bugTypes(bug)}</div><p class="small muted" style="text-align:center">${SW.SPECIALS[SW.bugSpecialId(bug)].name}: ${SW.SPECIALS[SW.bugSpecialId(bug)].desc}</p></div><button class="btn primary block" data-close>Nice</button>`);
+    render();
+  });
+}
+function giveEgg(rarity) {
+  if (S.eggs.length >= SW.MAX_EGGS) { S.amber += 20; return `Incubator full: ${rarity} egg sold for 20 amber.`; }
+  S.eggs.push(SW.makeEgg(rarity)); return `Found ${rarity === 'epic' ? 'an' : 'a'} ${rarity} egg!`;
+}
+
+// ---------- Trade ----------
+let tradeMode = null; // {offer} picking a bug to give
+function renderTrade() {
+  const seed = Math.floor(S.wins / 3);
+  const offers = SW.traderOffers(seed);
+  const nextIn = 3 - (S.wins % 3);
+  app.innerHTML = `<div class="stack"><h2>Trader</h2><p class="small muted">New offers every 3 wins · next refresh in ${nextIn} win${nextIn === 1 ? '' : 's'}.</p></div>
+  <div class="stack">${offers.map((o) => {
+    const done = S.tradeDone.includes(o.id);
+    return `<div class="card offer"><div style="min-width:0">${o.kind === 'swap' ? `<div class="row">${`<div style="width:44px;height:44px">${bugArt(SW.makeBug(o.get.sp, o.get.level, o.get.level >= 5 ? 1 : 0))}</div>`}<p>${o.text}</p></div>` : `<p>${o.text}</p>`}</div>
+      <button class="btn sm ${done ? '' : 'primary'}" data-o="${o.id}" ${done ? 'disabled' : ''}>${done ? 'Done' : 'Trade'}</button></div>`;
+  }).join('')}</div>
+  <div class="card stack"><span class="label">Trade with a friend</span>
+    <p class="small muted">Send a bug as a code. It leaves your roster when you make the code. Your friend pastes it under Receive.</p>
+    <div class="grid2"><button class="btn" id="sendBtn">Send a bug</button><button class="btn" id="recvBtn">Receive</button></div>
+  </div>`;
+  app.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => {
+    const o = offers.find((x) => x.id === b.dataset.o);
+    if (o.kind === 'amberForEgg') {
+      if (S.amber < o.give.amber) return toast(`You need ${o.give.amber} amber.`);
+      if (S.eggs.length >= SW.MAX_EGGS) return toast('Incubator is full. Hatch an egg first.');
+      S.amber -= o.give.amber; S.tradeDone.push(o.id); toast(giveEgg(o.get.egg)); save(); return render();
+    }
+    const elig = S.bugs.filter((x) => o.kind === 'bugForEgg' ? (!x.hy && SW.SPECIES[x.sp].rarity === o.give.rarity) : (SW.bugType(x) === o.give.type && x.level >= o.give.minLevel));
+    pickBugSheet(elig, o.text, (bug) => {
+      if (o.kind === 'bugForEgg' && S.eggs.length >= SW.MAX_EGGS) return toast('Incubator is full. Hatch an egg first.');
+      removeBug(bug.id); S.tradeDone.push(o.id);
+      if (o.kind === 'bugForEgg') toast(giveEgg(o.get.egg));
+      else { const nb = addBug(SW.enemyFor(o.get.sp, o.get.level, o.get.level >= 5 ? 1 : 0)); nb.talents = { power: 0, shell: 0, speed: 0 }; toast(`${SW.bugName(nb)} joined your bugs.`); }
+      save(); render();
+    });
+  });
+  $('#sendBtn').onclick = () => pickBugSheet(S.bugs, 'Send to a friend', (bug) => {
+    const nonce = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+    const code = SW.encodeBug(bug, nonce);
+    const name = SW.bugName(bug);
+    removeBug(bug.id); S.codes.push(nonce); save(); render();
+    showSheet(`<span class="label">Code for ${esc(name)}</span><textarea id="codeOut" readonly>${code}</textarea><button class="btn primary block" id="copyCode">Copy code</button><p class="small muted">${esc(name)} has left your roster. Send this code to your friend.</p><button class="btn block" data-close>Done</button>`);
+    $('#copyCode').onclick = () => { const ta = $('#codeOut'); navigator.clipboard?.writeText(code).then(() => toast('Copied'), () => { ta.select(); toast('Select and copy the code'); }) ?? (ta.select(), toast('Select and copy the code')); };
+  }, { confirmText: (b) => `Send ${SW.bugName(b)}? It leaves your roster.` });
+  $('#recvBtn').onclick = () => {
+    showSheet(`<span class="label">Paste a friend's code</span><textarea id="codeIn" placeholder="SWB1-…"></textarea><p class="small" id="codeMsg"></p><button class="btn primary block" id="importBtn">Receive bug</button><button class="btn block" data-close>Cancel</button>`);
+    $('#importBtn').onclick = () => {
+      const r = SW.decodeBug($('#codeIn').value);
+      if (!r) return ($('#codeMsg').textContent = 'That code is not valid. Check it was copied in full.');
+      if (S.codes.includes(r.nonce)) return ($('#codeMsg').textContent = 'This code has already been used on this device.');
+      S.codes.push(r.nonce); const bug = addBug(r.bug); save(); closeSheet(); toast(`${SW.bugName(bug)} joined your bugs!`); render();
+    };
+  };
+}
+function removeBug(id) {
+  S.bugs = S.bugs.filter((b) => b.id !== id);
+  if (S.active === id) S.active = S.bugs[0] ? S.bugs[0].id : null;
+  if (labA === id) labA = null; if (labB === id) labB = null;
+}
+function pickBugSheet(list, title, onPick, opts = {}) {
+  if (S.bugs.length <= 1) return toast('Keep at least one bug.');
+  if (!list.length) return toast('None of your bugs fit this trade.');
+  showSheet(`<span class="label">${esc(title)}</span><p class="small muted">Choose a bug to give.</p><div class="picker">${list.map((b) => `<button class="pick" data-id="${b.id}">${bugArt(b)}<span>${esc(SW.bugName(b)).slice(0, 12)}</span><span class="muted num">Lv ${b.level}</span></button>`).join('')}</div><div id="confirmArea"></div><button class="btn block" data-close>Cancel</button>`);
+  document.querySelectorAll('.sheet .pick').forEach((p) => p.onclick = () => {
+    const bug = S.bugs.find((b) => b.id === +p.dataset.id);
+    document.querySelectorAll('.sheet .pick').forEach((x) => x.setAttribute('aria-pressed', x === p));
+    $('#confirmArea').innerHTML = `<button class="btn primary block" id="confirmPick">${esc(opts.confirmText ? opts.confirmText(bug) : `Give ${SW.bugName(bug)}`)}</button>`;
+    $('#confirmPick').onclick = () => { closeSheet(); onPick(bug); };
+  });
+}
+function showSheet(html) {
+  $('#sheetRoot').innerHTML = `<div class="sheet-backdrop"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  const bd = $('#sheetRoot .sheet-backdrop');
+  bd.addEventListener('click', (e) => { if (e.target === bd || e.target.closest('[data-close]')) closeSheet(); });
+}
+const closeSheet = () => { $('#sheetRoot').innerHTML = ''; };
+
+// ---------- Local VS setup ----------
+function openVsSetup() {
+  let p1 = 'scorpion', p2 = 'spider';
+  const grid = (who, sel) => `<div class="picker">${SW.SPECIES_IDS.map((id) => `<button class="pick" data-who="${who}" data-sp="${id}" aria-pressed="${id === sel}">${bugArt(SW.makeBug(id, 10, 1))}<span>${SW.SPECIES[id].names[1].split(' ').pop()}</span></button>`).join('')}</div>`;
+  const draw = () => {
+    showSheet(`<h2>Local VS</h2><p class="small muted">Each keeper picks a bug. Everyone fights at Lv 10. Pass the phone between turns so moves stay secret.</p>
+    <span class="label">Player 1</span>${grid(1, p1)}<span class="label">Player 2</span>${grid(2, p2)}<button class="btn primary block" id="vsGo">Fight</button><button class="btn block" data-close>Cancel</button>`);
+    document.querySelectorAll('.sheet .pick').forEach((b) => b.onclick = () => { if (b.dataset.who === '1') p1 = b.dataset.sp; else p2 = b.dataset.sp; draw(); });
+    $('#vsGo').onclick = () => {
+      closeSheet();
+      const a = SW.enemyFor(p1, 10, 1), b = SW.enemyFor(p2, 10, 1);
+      startBattle({ title: 'Local VS', player: a, enemy: b, vs: true, mods: [SW.pick(SW.MOD_IDS, Math.random)] });
+    };
+  };
+  draw();
+}
+
+// ---------- Battle ----------
+let BT = null;
+function startBattle(cfg) {
+  const pBug = cfg.player || activeBug();
+  const B = SW.newBattle(pBug, cfg.enemy, cfg.mods || [], { e: { ...(cfg.eOpts || {}), name: cfg.enemyName || undefined } });
+  if (cfg.vs) { B.p.name = 'P1 ' + B.p.name; B.e.name = 'P2 ' + B.e.name; }
+  BT = { cfg, B, busy: false, pBug, vsPending: null };
+  const el = $('#battle'); el.hidden = false;
+  el.innerHTML = `<div class="bt">
+    <div class="bt-head"><span class="label">${esc(cfg.title)}</span><button class="btn sm" id="fleeBtn">Leave</button></div>
+    ${B.mods.length ? `<div class="mods">${B.mods.map((m) => `<span class="mod"><b>${SW.MODS[m].name}</b> · ${SW.MODS[m].desc}</span>`).join('')}</div>` : ''}
+    <div class="pit">
+      <div class="fhud" id="hud-e"></div>
+      <div class="fighter" id="f-e">${bugArtF(B.e, true)}</div>
+      <div class="vsline">VS</div>
+      <div class="fighter" id="f-p">${bugArtF(B.p, false)}</div>
+      <div class="fhud" id="hud-p"></div>
+    </div>
+    <div class="log" id="blog">${cfg.vs ? 'Player 1, pick a move.' : `A wild ${esc(B.e.name)} appears!`}</div>
+    <div id="bhint"></div>
+    <div class="moves" id="moves"></div>
+    <div class="cover" id="cover" hidden></div>
+  </div>`;
+  $('#fleeBtn').onclick = () => { if (cfg.tutorial) return toast('Finish the tutorial fight first.'); endBattleView(); };
+  drawHud(); drawMoves();
+}
+const bugArtF = (f, flip) => `<div class="bugwrap">${bugSVG(f.look, f.stage, flip)}</div>`;
+function drawHud() {
+  const { B } = BT;
+  for (const s of ['p', 'e']) {
+    const f = B[s], pct = Math.max(0, f.hp / f.maxHp * 100);
+    const st = [f.shield ? `Shield ${f.shield}` : '', f.poison ? 'Poisoned' : '', f.slow ? 'Slowed' : '', f.stun ? 'Stunned' : ''].filter(Boolean).join(' · ');
+    $('#hud-' + s).innerHTML = `<div class="row between"><span class="name">${esc(f.name)}</span><span class="small num">Lv ${f.level} · <span class="t-${f.type}">${SW.TYPES[f.type].name}</span></span></div>
+      <div class="hp ${pct < 30 ? 'low' : ''}"><i style="width:${pct}%"></i></div><div class="row between small num"><span class="status">${st}</span><span>${f.hp}/${f.maxHp}</span></div>`;
+  }
+}
+function drawMoves() {
+  const { B, cfg } = BT;
+  const side = cfg.vs && BT.vsPending ? 'e' : 'p';
+  const f = B[side];
+  const hintStep = cfg.tutorial ? Math.min(B.turn, 3) : 0;
+  const hints = { 1: 'Tap STRIKE to attack.', 2: 'Your SPECIAL is ready. Tap it for a big move.', 3: 'Expecting a hit? GUARD cuts damage by 60% and heals a little.' };
+  $('#bhint').innerHTML = hintStep && !B.over ? `<div class="hint">${hints[hintStep]}</div>` : '';
+  const glow = (m) => (hintStep === 1 && m === 'strike') || (hintStep === 2 && m === 'special') || (hintStep === 3 && m === 'guard') ? ' glow' : '';
+  const dis = B.over || BT.busy ? 'disabled' : '';
+  $('#moves').innerHTML = `
+    <button class="move${glow('strike')}" data-m="strike" ${dis}><b>Strike</b><span>${SW.TYPES[f.type].name} hit</span></button>
+    <button class="move special${glow('special')}" data-m="special" ${dis || (f.cd > 0 ? 'disabled' : '')}><b>${esc(f.special.name)}</b><span>${f.cd > 0 ? `Ready in ${f.cd}` : esc(f.special.desc)}</span></button>
+    <button class="move${glow('guard')}" data-m="guard" ${dis}><b>Guard</b><span>−60% damage, heal 8%</span></button>`;
+  document.querySelectorAll('#moves .move').forEach((b) => b.onclick = () => chooseMove(b.dataset.m));
+}
+async function chooseMove(m) {
+  const { B, cfg } = BT;
+  if (BT.busy || B.over) return;
+  let pm, em;
+  if (cfg.vs) {
+    if (!BT.vsPending) {
+      BT.vsPending = m;
+      showCover('Pass the phone to Player 2', 'Player 2, tap when ready.', () => { $('#blog').textContent = 'Player 2, pick a move.'; drawMoves(); });
+      return;
+    }
+    pm = BT.vsPending; em = m; BT.vsPending = null;
+  } else { pm = m; em = SW.aiMove(B, 'e'); }
+  BT.busy = true; drawMoves();
+  const ev = SW.resolveTurn(B, pm, em);
+  await playEvents(ev);
+  BT.busy = false;
+  if (B.over) return finishBattle();
+  drawHud();
+  if (cfg.vs) { showCover('Pass the phone to Player 1', 'Player 1, tap when ready.', () => { $('#blog').textContent = 'Player 1, pick a move.'; drawMoves(); }); }
+  else drawMoves();
+}
+function showCover(title, text, then) {
+  const c = $('#cover'); c.hidden = false;
+  c.innerHTML = `<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><button class="btn primary" id="coverGo">Ready</button>`;
+  $('#coverGo').onclick = () => { c.hidden = true; then(); };
+}
+function floater(side, text, cls) {
+  const host = $('#f-' + side); if (!host) return;
+  const d = document.createElement('div'); d.className = 'floater ' + (cls || ''); d.textContent = text; host.appendChild(d);
+  setTimeout(() => d.remove(), 900);
+}
+async function playEvents(ev) {
+  const log = $('#blog');
+  const hpSet = (side, hp) => {
+    const f = BT.B[side]; const bar = $(`#hud-${side} .hp`); if (!bar) return;
+    const pct = Math.max(0, hp / f.maxHp * 100); bar.firstElementChild.style.width = pct + '%'; bar.classList.toggle('low', pct < 30);
+    const nums = $(`#hud-${side} .row.between.small span:last-child`); if (nums) nums.textContent = `${hp}/${f.maxHp}`;
+  };
+  for (const e of ev) {
+    if (e.k === 'log') { log.textContent = e.text; await sleep(T(420)); }
+    else if (e.k === 'act') { const el = $('#f-' + e.who); el.classList.remove('lunge-up', 'lunge-down'); void el.offsetWidth; el.classList.add(e.who === 'p' ? 'lunge-up' : 'lunge-down'); await sleep(T(160)); }
+    else if (e.k === 'hit') {
+      const el = $('#f-' + e.who); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+      floater(e.who, (e.crit ? 'CRIT ' : '') + '−' + e.amt, e.crit ? 'crit' : '');
+      hpSet(e.who, e.hp);
+      if (e.eff === 'super') log.textContent = "It's super effective!";
+      else if (e.eff === 'weak') log.textContent = 'Not very effective…';
+      else if (e.dot === 'poison') log.textContent = `${BT.B[e.who].name} takes poison damage.`;
+      else if (e.dot === 'heat') log.textContent = 'The heat bakes both bugs.';
+      else if (e.thorns) log.textContent = 'Spiked shell reflects damage!';
+      else if (e.shielded) log.textContent = `Shield absorbs ${e.shielded}.`;
+      await sleep(T(380));
+    }
+    else if (e.k === 'miss') { floater(e.who, 'Dodged', 'miss'); log.textContent = `${BT.B[e.who].name} dodges!`; await sleep(T(380)); }
+    else if (e.k === 'heal') { floater(e.who, '+' + e.amt, 'heal'); hpSet(e.who, e.hp); await sleep(T(300)); }
+    else if (e.k === 'status') { floater(e.who, e.text, 'miss'); await sleep(T(320)); }
+  }
+}
+function finishBattle() {
+  const { B, cfg, pBug } = BT;
+  drawHud(); drawMoves();
+  const won = B.winner === 'p';
+  const lines = [];
+  if (cfg.vs) {
+    lines.push(`${B.winner === 'p' ? 'Player 1' : 'Player 2'} wins with ${esc(B[B.winner].name.replace(/^P\d /, ''))}!`);
+  } else if (won) {
+    S.wins++;
+    S.eggs.forEach((e) => { if (e.left > 0) e.left--; });
+    const r = cfg.reward || {};
+    if (r.amber) { S.amber += r.amber; lines.push(`+${r.amber} amber`); }
+    if (r.xp && !cfg.chaos) {
+      const owned = S.bugs.find((b) => b.id === pBug.id);
+      if (owned) {
+        const ups = SW.addXp(owned, r.xp); lines.push(`+${r.xp} XP for ${esc(SW.bugName(owned))}`);
+        if (ups.length) lines.push(`Level up! Now Lv ${owned.level}. +${ups.length} talent point${ups.length > 1 ? 's' : ''}.`);
+        if (SW.canEvolve(owned)) lines.push(`${esc(SW.bugName(owned))} can evolve. Open it in Bugs.`);
+      }
+    }
+    if (r.egg) lines.push(giveEgg(r.egg));
+    else if (r.eggW && Math.random() < (r.eggChance ?? 1)) lines.push(giveEgg(SW.rollRarity(SW.EGG_WEIGHTS[r.eggW], Math.random)));
+    if (cfg.onWin) cfg.onWin();
+    if (cfg.tutorial) S.tut = true;
+  } else {
+    const r = cfg.reward || {};
+    const owned = S.bugs.find((b) => b.id === pBug.id);
+    if (owned && r.xp && !cfg.chaos) { const x = Math.round(r.xp / 3); SW.addXp(owned, x); lines.push(`+${x} XP for trying`); }
+    lines.push('Tip: level up with quick fights, spend talent points and use type advantage.');
+  }
+  save();
+  const c = $('#cover'); c.hidden = false;
+  const title = cfg.vs ? 'Match over' : won ? 'Victory' : 'Defeated';
+  c.innerHTML = `<div class="endcard">${bugArtF(B[cfg.vs ? B.winner : won ? 'p' : 'e'], false).replace('class="bugwrap"', 'class="bugwrap" style="width:140px;height:140px"')}
+    <h1 class="${cfg.vs || won ? 'win' : 'lose'}">${title}</h1><div class="stack small">${lines.map((l) => `<p>${l}</p>`).join('')}</div>
+    <div class="row" style="justify-content:center">${!cfg.tutorial && (cfg.title === 'Quick Fight' || cfg.chaos || cfg.vs) ? '<button class="btn" id="againBtn">Again</button>' : ''}<button class="btn primary" id="doneBtn">${cfg.tutorial ? 'Enter the arena' : 'Continue'}</button></div></div>`;
+  $('#doneBtn').onclick = () => endBattleView();
+  const ag = $('#againBtn'); if (ag) ag.onclick = () => { if (cfg.title === 'Quick Fight') { endBattleView(true); quickFight(); } else if (cfg.vs) { endBattleView(true); openVsSetup(); } else { endBattleView(true); $('#chaosBtn') ? $('#chaosBtn').click() : null; } };
+}
+function endBattleView(silent) {
+  const cfg = BT && BT.cfg; BT = null;
+  $('#battle').hidden = true; $('#battle').innerHTML = '';
+  if (cfg && cfg.back === 'story') { tab = 'arena'; sub = { view: 'story' }; } else if (cfg && cfg.tutorial) { tab = 'arena'; sub = null; }
+  render();
+}
+
+// expose for automated checks
+window.SWUI = { get state() { return S; }, render, setTab };
+
+load();
+render();
+})();
+</script>

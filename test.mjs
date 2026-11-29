@@ -1,0 +1,149 @@
+// Engine smoke tests: node games/insect-arena/test.mjs
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const html = readFileSync(fileURLToPath(new URL('./index.html', import.meta.url)), 'utf8');
+const src = /<script id="engine">([\s\S]*?)<\/script>/.exec(html)[1];
+const ctx = { module: { exports: {} }, Buffer };
+vm.runInNewContext(src, ctx);
+const SW = ctx.module.exports;
+
+let n = 0;
+const test = (name, fn) => { fn(); n++; console.log('ok', name); };
+
+test('type triangle', () => {
+  assert.equal(SW.typeMult('venom', 'swarm'), 1.2);
+  assert.equal(SW.typeMult('swarm', 'armor'), 1.2);
+  assert.equal(SW.typeMult('armor', 'venom'), 1.2);
+  assert.equal(SW.typeMult('swarm', 'venom'), 0.85);
+  assert.equal(SW.typeMult('venom', 'venom'), 1);
+});
+
+test('every species has 3 evolution names, a valid special and type', () => {
+  for (const id of SW.SPECIES_IDS) {
+    const sp = SW.SPECIES[id];
+    assert.equal(sp.names.length, 3, id);
+    assert.ok(SW.SPECIALS[sp.special], id);
+    assert.ok(SW.TYPES[sp.type], id);
+  }
+});
+
+test('xp, level ups and evolution thresholds', () => {
+  const b = SW.makeBug('scorpion');
+  assert.equal(SW.canEvolve(b), false);
+  const ups = SW.addXp(b, 500);
+  assert.ok(ups.length >= 4 && b.level >= 5);
+  assert.equal(SW.canEvolve(b), true);
+  assert.ok(SW.evolve(b));
+  assert.equal(SW.bugName(b), 'Emperor Scorpion');
+  SW.addXp(b, 100000);
+  assert.equal(b.level, SW.MAX_LEVEL);
+  assert.ok(SW.evolve(b));
+  assert.equal(b.stage, 2);
+  assert.equal(SW.evolve(b), false);
+});
+
+test('talents cost points and unlock in order', () => {
+  const b = SW.makeBug('beetle', 3);
+  assert.equal(SW.talentPoints(b), 2);
+  const before = SW.bugStats(b).atk;
+  assert.ok(SW.learnTalent(b, 'power'));
+  assert.ok(SW.bugStats(b).atk > before);
+  assert.ok(SW.learnTalent(b, 'power'));
+  assert.equal(SW.learnTalent(b, 'shell'), false);
+});
+
+test('splice makes a valid dual-type hybrid', () => {
+  const a = SW.makeBug('scorpion', 3); a.id = 1;
+  const c = SW.makeBug('spider', 3); c.id = 2;
+  assert.ok(SW.canSplice(a, c));
+  assert.equal(SW.canSplice(a, a), false);
+  const h = SW.splice(a, c);
+  assert.deepEqual({ ...h.hy }, { a: 'scorpion', b: 'spider' });
+  assert.equal(SW.bugType(h), 'venom');
+  assert.equal(SW.bugSpecialId(h), 'webTrap');
+  assert.match(SW.bugName(h), /^Scor/);
+  const look = SW.bugLook(h);
+  assert.ok(look.parts.fangs && !look.parts.pincers);
+  assert.ok(SW.bugStats(h).hp > 0);
+});
+
+test('battles always end, deterministically for a seed', () => {
+  const run = (seed) => {
+    const rng = SW.mulberry32(seed);
+    const B = SW.newBattle(SW.enemyFor(SW.pick(SW.SPECIES_IDS, rng), 6), SW.randomHybrid(rng, 6), [SW.pick(SW.MOD_IDS, rng)]);
+    let guard = 0;
+    while (!B.over && guard++ < 200) SW.resolveTurn(B, SW.aiMove(B, 'p', rng), SW.aiMove(B, 'e', rng), rng);
+    assert.ok(B.over, 'battle ended');
+    return [B.winner, B.turn];
+  };
+  for (let s = 1; s <= 300; s++) assert.deepEqual(run(s), run(s));
+  const turns = Array.from({ length: 300 }, (_, i) => run(i + 1)[1]);
+  const avg = turns.reduce((a, b) => a + b, 0) / turns.length;
+  console.log('   average turns per fight:', avg.toFixed(1));
+  assert.ok(avg >= 3 && avg <= 14, 'fights stay fast');
+});
+
+test('type advantage wins more often', () => {
+  let wins = 0;
+  for (let s = 1; s <= 200; s++) {
+    const rng = SW.mulberry32(s);
+    const B = SW.newBattle(SW.enemyFor('scorpion', 5), SW.enemyFor('spider', 5));
+    while (!B.over) SW.resolveTurn(B, SW.aiMove(B, 'p', rng), SW.aiMove(B, 'e', rng), rng);
+    if (B.winner === 'p') wins++;
+  }
+  console.log('   scorpion vs spider win rate:', wins / 200);
+  assert.ok(wins > 110 && wins < 200, "advantage matters but is not absolute");
+});
+
+test('special cooldown blocks reuse', () => {
+  const B = SW.newBattle(SW.makeBug('beetle', 5), SW.makeBug('pillbug', 20, 2));
+  const rng = SW.mulberry32(3);
+  SW.resolveTurn(B, 'special', 'guard', rng);
+  assert.ok(B.p.cd > 0);
+  const cd = B.p.cd;
+  SW.resolveTurn(B, 'special', 'guard', rng);
+  assert.equal(B.p.cd, cd - 1);
+});
+
+test('daily challenge is stable per date', () => {
+  const a = SW.dailyChallenge('2026-11-29', 4), b = SW.dailyChallenge('2026-11-29', 4), c = SW.dailyChallenge('2026-11-30', 4);
+  assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
+  assert.notDeepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(c)));
+});
+
+test('eggs hatch the right rarity', () => {
+  const rng = SW.mulberry32(9);
+  for (const r of SW.RARITY_ORDER) for (let i = 0; i < 20; i++) assert.equal(SW.SPECIES[SW.hatch(SW.makeEgg(r), rng).sp].rarity, r);
+  assert.equal(SW.rollRarity(SW.EGG_WEIGHTS.boss, () => 0.99), 'epic');
+});
+
+test('trade codes round-trip and reject tampering', () => {
+  const b = SW.makeBug('mantis', 12, 2); b.talents = { power: 3, shell: 2, speed: 1 };
+  const code = SW.encodeBug(b, 'abc123');
+  const r = SW.decodeBug(code);
+  assert.equal(r.nonce, 'abc123');
+  assert.equal(r.bug.sp, 'mantis'); assert.equal(r.bug.level, 12); assert.equal(r.bug.stage, 2);
+  assert.deepEqual({ ...r.bug.talents }, { power: 3, shell: 2, speed: 1 });
+  assert.equal(SW.decodeBug(code.slice(0, -1) + (code.endsWith('a') ? 'b' : 'a')), null);
+  assert.equal(SW.decodeBug('garbage'), null);
+  // forged code with impossible values gets clamped
+  const json = JSON.stringify({ v: 1, sp: 'ant', l: 999, s: 9, t: { power: 99, shell: 99, speed: 99 }, n: 'x' });
+  const b64 = Buffer.from(json).toString('base64');
+  const forged = 'SWB1-' + b64 + '-' + (SW.hashStr(b64) % 9973).toString(36);
+  const f = SW.decodeBug(forged).bug;
+  assert.equal(f.level, SW.MAX_LEVEL); assert.equal(f.stage, 2);
+  assert.ok(f.talents.power + f.talents.shell + f.talents.speed <= f.level - 1);
+  const h = SW.splice(SW.makeBug('ant', 3), SW.makeBug('wasp', 3));
+  assert.deepEqual({ ...SW.decodeBug(SW.encodeBug(h, 'n')).bug.hy }, { a: 'ant', b: 'wasp' });
+});
+
+test('trader offers rotate by seed', () => {
+  const a = SW.traderOffers(0), b = SW.traderOffers(1);
+  assert.equal(a.length, 3);
+  assert.notEqual(a[0].id, b[0].id);
+});
+
+console.log(`\n${n} tests passed`);
