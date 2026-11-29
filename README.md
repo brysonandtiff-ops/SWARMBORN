@@ -37,11 +37,51 @@ A phone-first insect arena game built from the whiteboard designs. It's one self
 - `<script id="ui">`: screens, the 2D SVG fallback art, battle flow, save/load.
 - To add content (an expansion), add entries to `SPECIES`, `SPECIALS`, `BIOMES` or `MODS`. The UI picks them up.
 
+## Controls
+
+| Input | Move | Select | Back | Fight moves | Tabs |
+|---|---|---|---|---|---|
+| Touch / mouse | tap | tap | ‹ buttons, phone Back | tap | tab bar |
+| Keyboard | arrows | Enter | Esc | 1 · 2 · 3 | — |
+| Controller (Xbox) | D-pad / stick | A | B | X Strike · Y Special · RB Guard | LB / RB |
+
+The controller's Menu button opens Settings. On Xbox Edge the game switches off the mouse-cursor mode so the controller moves focus between buttons.
+
+## Settings
+
+Sound, graphics (Auto / High / Low / 2D), battle speed, keeper name, save backup and restore as a code, and start over. Auto drops shadows and resolution if the 3D runs below about 28 fps.
+
+## Browser support
+
+| Browser | Status |
+|---|---|
+| Safari on iPhone / iPad (iOS 15+) and Mac | Supported. Safe areas, no double-tap zoom, iOS copy menu on code boxes |
+| Edge on Xbox | Supported with the controller, widescreen TV layout, larger text at 1280px+ |
+| Chrome, Edge, Firefox (desktop and Android) | Supported |
+| No WebGL or no CDN access | Falls back to 2D automatically |
+
+## Hardening
+
+- three.js loads asynchronously. The game starts in 2D right away and upgrades to 3D when it arrives, so a slow or blocked CDN never stalls the page.
+- If WebGL loses its context (common on iOS when switching apps), a fight carries on in 2D.
+- Saves are validated on load, and pasted trade and backup codes are validated too: unknown species, impossible levels, forged talents and junk fields are dropped or clamped. A backup copy is kept from the last clean load.
+- Action buttons ignore double taps. Unexpected errors show a reload banner instead of a broken screen.
+
 ## Tests
 
 ```sh
-node games/insect-arena/test.mjs
+node test.mjs                 # engine, save validation, trade and backup codes
+npm install && node tests/smoke.mjs   # browser run-through (BROWSER=chromium|webkit|firefox)
 ```
+
+The smoke test plays every mode on a phone. It also covers:
+- the 2D fallback with the CDN blocked, and a slow CDN that upgrades to 3D later
+- WebGL context loss in the middle of a fight
+- corrupt saves
+- keyboard-only and controller-only play at 1920×1080
+- iPad layout
+
+CI runs it on Chromium, WebKit (Safari's engine) and Firefox.
 
 The tests cover type math, XP and evolution, talents, splicing, battle termination and fight length, daily seed stability, egg rarity, and that trade codes round-trip and reject tampered or forged values.
 

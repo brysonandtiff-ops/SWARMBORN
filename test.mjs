@@ -12,6 +12,7 @@ const SW = ctx.module.exports;
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('ok', name); };
+const plain = (x) => JSON.parse(JSON.stringify(x));
 
 test('type triangle', () => {
   assert.equal(SW.typeMult('venom', 'swarm'), 1.2);
@@ -144,6 +145,69 @@ test('trader offers rotate by seed', () => {
   const a = SW.traderOffers(0), b = SW.traderOffers(1);
   assert.equal(a.length, 3);
   assert.notEqual(a[0].id, b[0].id);
+});
+
+test('move hints follow the type loop', () => {
+  assert.equal(SW.moveHint('venom', 'swarm'), 'super');
+  assert.equal(SW.moveHint('venom', 'armor'), 'weak');
+  assert.equal(SW.moveHint('venom', 'venom'), '');
+});
+
+test('sanitizeSave repairs corrupt and forged saves', () => {
+  const empty = SW.sanitizeSave(null);
+  assert.equal(empty.bugs.length, 0); assert.equal(empty.onboarded, false); assert.equal(empty.amber, 60);
+  const bad = SW.sanitizeSave({
+    v: 1, player: 'X'.repeat(99), amber: -50, onboarded: true, active: 999, nextId: 'nope',
+    bugs: [
+      { id: 1, sp: 'scorpion', level: 999, stage: 9, xp: 1e9, talents: { power: 50, shell: 50, speed: 50 } },
+      { id: 1, sp: 'spider', level: 3 },              // duplicate id gets a new one
+      { id: 7, sp: '__proto__', level: 3 },           // unknown species dropped
+      { id: 8, hy: { a: 'ant', b: 'nope' }, level: 4 }, // bad hybrid dropped
+      'garbage', null,
+    ],
+    eggs: [{ rarity: 'epic', left: 99 }, { rarity: 'legendary', left: 1 }, { rarity: 'common', left: -3 }, {}, {}, {}, {}],
+    dex: { ant: [1, 'x', 0], fake: [1, 1, 1] }, story: { b: 99, f: -4, done: 'yes' }, hybrids: [1, 'Antwasp'], codes: [{}, 'abc'],
+  });
+  assert.equal(bad.player.length, 16);
+  assert.equal(bad.amber, 0);
+  assert.equal(bad.bugs.length, 2);
+  const [a, b] = bad.bugs;
+  assert.equal(a.level, SW.MAX_LEVEL); assert.equal(a.stage, 2); assert.equal(a.xp, 0);
+  assert.ok(a.talents.power + a.talents.shell + a.talents.speed <= a.level - 1);
+  assert.ok(Object.values(a.talents).every((v) => v <= 3));
+  assert.notEqual(a.id, b.id);
+  assert.ok(bad.nextId > Math.max(a.id, b.id));
+  assert.equal(bad.active, a.id);
+  assert.deepEqual(plain(bad.eggs.map((e) => [e.rarity, e.left])), [['epic', 5], ['common', 0]]);
+  assert.deepEqual(plain(Object.keys(bad.dex).sort()), ['ant', 'scorpion', 'spider']);
+  assert.deepEqual(plain(bad.story), { b: SW.BIOMES.length - 1, f: 0, done: true });
+  assert.deepEqual(plain(bad.hybrids), ['Antwasp']); assert.deepEqual(plain(bad.codes), ['abc']);
+  // stage can't exceed what the level allows
+  assert.equal(SW.sanitizeSave({ bugs: [{ id: 1, sp: 'ant', level: 4, stage: 2 }] }).bugs[0].stage, 0);
+});
+
+test('save backup codes round-trip, keep unicode names and reject tampering', () => {
+  const s = SW.sanitizeSave({ v: 1, player: 'Zoë 🦂', onboarded: true, amber: 321, bugs: [{ id: 3, sp: 'mantis', level: 11, stage: 2, talents: { power: 2 } }] });
+  const code = SW.encodeSave(s);
+  const back = SW.decodeSave(code);
+  assert.equal(back.player, 'Zoë 🦂'); assert.equal(back.amber, 321); assert.equal(back.bugs[0].sp, 'mantis'); assert.equal(back.bugs[0].stage, 2);
+  assert.equal(SW.decodeSave(code.slice(0, -1) + (code.endsWith('a') ? 'b' : 'a')), null);
+  assert.equal(SW.decodeSave('SWS1-notbase64!!-1'), null);
+  assert.equal(SW.decodeSave(''), null);
+  assert.ok(SW.decodeSave(code.match(/.{1,20}/g).join('\n')), 'line breaks from copy-paste are ignored');
+});
+
+test('prototype keys are never accepted as species', () => {
+  for (const k of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    assert.equal(SW.sanitizeBug({ id: 1, sp: k, level: 3 }), null, k);
+    assert.equal(SW.sanitizeBug({ id: 1, hy: { a: k, b: 'ant' }, level: 3 }), null, k);
+    assert.equal(SW.sanitizeBug({ id: 1, hy: { a: 'ant', b: k }, level: 3 }), null, k);
+    const forge = (o) => { const b64 = Buffer.from(JSON.stringify(o)).toString('base64'); return 'SWB1-' + b64 + '-' + (SW.hashStr(b64) % 9973).toString(36); };
+    assert.equal(SW.decodeBug(forge({ v: 1, hy: { a: k, b: 'ant' }, l: 3, n: 'x' })), null, k);
+    assert.equal(SW.decodeBug(forge({ v: 1, sp: k, l: 3, n: 'x' })), null, k);
+  }
+  const ok = SW.encodeBug(SW.makeBug('ant', 4), 'nn');
+  assert.ok(SW.decodeBug(ok.match(/.{1,16}/g).join('\n ')), 'trade codes survive line breaks');
 });
 
 console.log(`\n${n} tests passed`);
