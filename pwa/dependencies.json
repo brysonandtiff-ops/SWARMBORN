@@ -1,0 +1,79 @@
+[
+  {
+    "repository": "mrdoob/three.js",
+    "path": "build/three.min.js",
+    "ref": "r128",
+    "destination": "pwa/vendor/three.min.js",
+    "blob": "b14f47c0908bab15e890b468d53bb07db0be3a18"
+  },
+  {
+    "repository": "mrdoob/three.js",
+    "path": "LICENSE",
+    "ref": "r128",
+    "destination": "pwa/vendor/LICENSE-three.txt",
+    "blob": "5303437e406ed22d8cb0b4c12398870792a25878"
+  },
+  {
+    "repository": "google/fonts",
+    "path": "ofl/chakrapetch/ChakraPetch-Medium.ttf",
+    "ref": "main",
+    "destination": "pwa/fonts/ChakraPetch-Medium.ttf",
+    "blob": "2e2d8da5fe043ad8e7c8e73a9461eb0706b65c66"
+  },
+  {
+    "repository": "google/fonts",
+    "path": "ofl/chakrapetch/ChakraPetch-SemiBold.ttf",
+    "ref": "main",
+    "destination": "pwa/fonts/ChakraPetch-SemiBold.ttf",
+    "blob": "802d59875aac00ea246c5ff02e09e22e2ba78776"
+  },
+  {
+    "repository": "google/fonts",
+    "path": "ofl/chakrapetch/ChakraPetch-Bold.ttf",
+    "ref": "main",
+    "destination": "pwa/fonts/ChakraPetch-Bold.ttf",
+    "blob": "76369fffa44ba7a70dd85b0f8563e1726b96182c"
+  },
+  {
+    "repository": "google/fonts",
+    "path": "ofl/barlow/Barlow-Regular.ttf",
+    "ref": "main",
+    "destination": "pwa/fonts/Barlow-Regular.ttf",
+    "blob": "bb3faec4e243e812b288fbfb9235b12ea781eee4"
+  },
+  {
+    "repository": "google/fonts",
+    "path": "ofl/barlow/Barlow-Medium.ttf",
+    "ref": "main",
+    "destination": "pwa/fonts/Barlow-Medium.ttf",
+    "blob": "d546e7a376da63b119bfbf67bc3e8bdee0172316"
+  },
+  {
+    "repository": "google/fonts",
+    "path": "ofl/barlow/Barlow-SemiBold.ttf",
+    "ref": "main",
+    "destination": "pwa/fonts/Barlow-SemiBold.ttf",
+    "blob": "7c974a4aa67c689a4b2a844b48f624cb4eeaa6bd"
+  },
+  {
+    "repository": "google/fonts",
+    "path": "ofl/barlow/Barlow-Bold.ttf",
+    "ref": "main",
+    "destination": "pwa/fonts/Barlow-Bold.ttf",
+    "blob": "2f20cbe667ca5cd871410dc50dc4b1a30c1d6267"
+  },
+  {
+    "repository": "google/fonts",
+    "path": "ofl/chakrapetch/OFL.txt",
+    "ref": "main",
+    "destination": "pwa/fonts/OFL-ChakraPetch.txt",
+    "blob": "9cee5a5b7f6f704414504ac9df37ae3b11b45264"
+  },
+  {
+    "repository": "google/fonts",
+    "path": "ofl/barlow/OFL.txt",
+    "ref": "main",
+    "destination": "pwa/fonts/OFL-Barlow.txt",
+    "blob": "2f22ba6ca4dbc12145ae40b14c3368f387cba0e2"
+  }
+]

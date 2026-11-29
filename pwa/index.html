@@ -1,0 +1,2257 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#10120d"><link rel="icon" type="image/png" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/icon-192.png"><script defer src="./register.js"></script></head><body>
+<title>SWARMBORN</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="./fonts.css">
+<style>
+/* Layout: one-thumb phone shell (max 480px), content scrolls above a fixed 5-tab bar; battles take over the whole shell. Single dark "terrarium at night" look by design. */
+:root {
+  color-scheme: dark;
+  --bg: #10120d;
+  --panel: #191c14;
+  --panel-2: #22261b;
+  --line: #333827;
+  --fg: #eeedda;
+  --muted: #a3a68c;
+  --amber: #f2ab3c;
+  --amber-ink: #2a1a02;
+  --venom: #d872ec;
+  --armor: #73a8e6;
+  --swarm: #55d3a0;
+  --good: #79d67f;
+  --bad: #ef5e4e;
+  --font-display: "Chakra Petch", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r: 14px;
+  --tab-h: 64px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  background-image: radial-gradient(120% 60% at 50% -10%, #2a2f1c 0%, transparent 60%);
+  color: var(--fg);
+  font: 1rem/1.4 var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+#shell, #battle, nav.tabs, .sheet { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+html.kbd :focus { outline: 3px solid var(--amber); outline-offset: 3px; }
+html.kbd .move:focus, html.kbd .mode:focus, html.kbd .bugrow:focus { box-shadow: 0 0 0 6px #f2ab3c40; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: .01em; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.label { font-family: var(--font-display); font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+#shell {
+  max-width: 480px; margin: 0 auto; height: 100%;
+  display: flex; flex-direction: column;
+}
+header.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-block: 12px 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: .14em; }
+.brand b { color: var(--amber); }
+.amber-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px;
+  background: var(--panel-2); border: 1px solid var(--line); font-weight: 600;
+}
+.amber-pill i { width: 10px; height: 12px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--amber); display: inline-block; }
+main {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding-block: 4px calc(var(--tab-h) + 24px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 16px;
+}
+main > * { flex-shrink: 0; }
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: #191c14f0;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+nav.tabs .row { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tab-h); }
+nav.tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-family: var(--font-display); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; position: relative; }
+nav.tabs button svg { width: 24px; height: 24px; }
+nav.tabs button[aria-current="page"] { color: var(--amber); }
+nav.tabs .dot { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; background: var(--bad); color: #fff; border-radius: 99px; font: 700 .65rem/16px var(--font-body); text-align: center; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 18px; border-radius: 12px;
+  background: var(--panel-2); border: 1px solid var(--line);
+  font-family: var(--font-display); font-weight: 600; letter-spacing: .04em;
+}
+.btn.primary { background: var(--amber); color: var(--amber-ink); border-color: transparent; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.sm { min-height: 36px; padding: 0 12px; font-size: .9rem; }
+
+.type { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-display); font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.t-venom { color: var(--venom); } .t-armor { color: var(--armor); } .t-swarm { color: var(--swarm); }
+
+/* Arena hub */
+.mode-hero {
+  position: relative; overflow: hidden; border-radius: 18px; padding: 18px;
+  background: radial-gradient(90% 120% at 100% 0%, #3b2f12 0%, var(--panel) 60%);
+  border: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
+}
+.mode-hero .bugwrap { width: 108px; height: 108px; }
+.mode-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode {
+  text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 14px; display: flex; flex-direction: column; gap: 4px; min-height: 96px;
+}
+.mode h3 { font-size: 1rem; }
+.mode .small { color: var(--muted); }
+.mode.done { opacity: .6; }
+.typechart { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; font-size: .85rem; }
+
+/* Bugs */
+.buglist { display: flex; flex-direction: column; gap: 8px; }
+.bugrow { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px 8px 8px; width: 100%; }
+.bugrow.active { border-color: var(--amber); }
+.bugrow .bugwrap { width: 56px; height: 56px; }
+.bugwrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.tag { font-family: var(--font-display); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--amber); }
+.bar { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--amber); border-radius: inherit; transition: width .35s ease; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+.stats div { background: var(--panel-2); border-radius: 10px; padding: 8px 4px; }
+.stats b { display: block; font-family: var(--font-display); font-size: 1.15rem; }
+.detail-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 4px; }
+.detail-hero .bugwrap { width: 170px; height: 170px; }
+.evo { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 4px; text-align: center; }
+.evo .bugwrap { width: 62px; height: 62px; margin: 0 auto; }
+.evo .locked .bugwrap { filter: brightness(0) opacity(.35); }
+.evo span { font-size: .75rem; color: var(--muted); }
+.evo .arrow { color: var(--muted); }
+.talents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tcol { display: flex; flex-direction: column; gap: 6px; }
+.tnode { min-height: 58px; border-radius: 10px; padding: 6px; font-size: .78rem; line-height: 1.2; background: var(--panel-2); border: 1px dashed var(--line); color: var(--muted); text-align: center; }
+.tnode.on { border-style: solid; border-color: var(--amber); color: var(--fg); background: #33290f; }
+.tnode.can { border-style: solid; border-color: var(--muted); color: var(--fg); }
+
+/* Lab */
+.slots { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+.slot { border: 1px dashed var(--line); border-radius: var(--r); min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px; text-align: center; }
+.slot.filled { border-style: solid; background: var(--panel); }
+.slot .bugwrap { width: 72px; height: 72px; }
+.plus { font-family: var(--font-display); font-size: 1.6rem; color: var(--muted); }
+.result { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.result .bugwrap { width: 120px; height: 120px; }
+.picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pick { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .72rem; }
+.pick .bugwrap { width: 48px; height: 48px; }
+.pick[aria-pressed="true"] { border-color: var(--amber); background: #2c2410; }
+.pick:disabled { opacity: .35; }
+
+/* Eggs */
+.eggs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.egg { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); font-size: .75rem; text-align: center; }
+.egg.empty { border-style: dashed; color: var(--muted); }
+.egg .shape { width: 34px; height: 44px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+.egg.ready .shape { animation: wobble 1s ease-in-out infinite; }
+.r-common { background: linear-gradient(160deg, #e9e3c8, #a8a07c); }
+.r-rare { background: linear-gradient(160deg, #a6d2ff, #3d6db0); }
+.r-epic { background: linear-gradient(160deg, #f6b0ff, #8b38a8); }
+@keyframes wobble { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.dex { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dexcell { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .75rem; text-align: center; }
+.dexcell .bugwrap { width: 56px; height: 56px; }
+.dexcell.unseen .bugwrap { filter: brightness(0) opacity(.3); }
+.pips { display: flex; gap: 3px; }
+.pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.pips i.on { background: var(--amber); }
+
+/* Trade */
+.offer { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+textarea, input[type="text"] { width: 100%; background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 500 .9rem/1.3 ui-monospace, Menlo, Consolas, monospace; }
+input[type="text"] { font-family: var(--font-body); font-size: 1rem; }
+textarea { min-height: 76px; resize: vertical; word-break: break-all; }
+
+.locked-tile { opacity: .55; border-style: dashed; }
+.biomes { display: flex; flex-direction: column; gap: 10px; }
+.biome { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; text-align: left; width: 100%; }
+.steps { display: flex; gap: 4px; margin-top: 6px; }
+.steps i { flex: 1; height: 6px; border-radius: 99px; background: var(--panel-2); }
+.steps i.on { background: var(--amber); }
+.steps i.boss { flex: 1.6; }
+
+/* Battle */
+#battle { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 40; background: var(--bg); display: flex; justify-content: center; }
+#battle[hidden] { display: none !important; }
+.bt { width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bt-head { display: flex; justify-content: space-between; align-items: center; padding-block: 10px 6px; gap: 8px; }
+.mods { display: flex; gap: 6px; flex-wrap: wrap; }
+.mod { font-size: .75rem; padding: 3px 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); }
+.mod b { color: var(--amber); font-weight: 600; }
+.pit {
+  flex: 1; position: relative; border-radius: 22px; margin-block: 6px; overflow: hidden; min-height: 0;
+  background:
+    radial-gradient(closest-side, transparent 78%, #ffffff10 79%, transparent 82%),
+    radial-gradient(70% 55% at 50% 50%, #3a3220 0%, #1d1a10 70%, #12110b 100%);
+  border: 1px solid var(--line);
+  display: grid; grid-template-rows: auto 1fr auto 1fr auto;
+}
+.fhud { display: grid; gap: 4px; padding: 10px 12px; }
+.fhud .row { gap: 6px; }
+.fhud .name { font-family: var(--font-display); font-weight: 600; }
+.hp { height: 10px; border-radius: 99px; background: #00000066; overflow: hidden; }
+.hp > i { display: block; height: 100%; width: 100%; background: var(--good); transition: width .4s ease, background .4s; }
+.hp.low > i { background: var(--bad); }
+.status { font-size: .72rem; color: var(--muted); min-height: 1em; }
+.fighter { display: flex; align-items: center; justify-content: center; position: relative; min-height: 0; }
+.fighter .bugwrap { height: 100%; max-height: 180px; aspect-ratio: 1; max-width: 100%; }
+.fighter.hit .bugwrap { animation: hit .35s; }
+.fighter.lunge-up .bugwrap { animation: lungeUp .3s; }
+.fighter.lunge-down .bugwrap { animation: lungeDown .3s; }
+@keyframes hit { 0%,100% { transform: translateX(0); filter: none; } 20% { transform: translateX(-8px); filter: brightness(2.2) saturate(0); } 60% { transform: translateX(6px); } }
+@keyframes lungeUp { 50% { transform: translateY(-22px) scale(1.06); } }
+@keyframes lungeDown { 50% { transform: translateY(22px) scale(1.06); } }
+.floater { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; text-shadow: 0 2px 0 #000; pointer-events: none; animation: floatUp .9s forwards; }
+.floater.crit { color: var(--amber); font-size: 2rem; }
+.floater.heal { color: var(--good); }
+.floater.miss { color: var(--muted); font-size: 1.2rem; }
+@keyframes floatUp { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -40px); } }
+.vsline { text-align: center; font-family: var(--font-display); color: var(--muted); font-size: .8rem; letter-spacing: .3em; }
+.log { min-height: 2.6em; padding: 6px 2px; font-size: .95rem; text-align: center; }
+.hint { background: var(--amber); color: var(--amber-ink); border-radius: 10px; padding: 8px 10px; font-weight: 600; text-align: center; font-size: .9rem; }
+.moves { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; padding-block: 6px 12px; }
+.move { min-height: 72px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
+.move b { font-family: var(--font-display); font-size: 1rem; letter-spacing: .06em; text-transform: uppercase; }
+.move span { font-size: .72rem; color: var(--muted); line-height: 1.15; text-align: center; }
+.move.special { background: #33290f; border-color: var(--amber); }
+.move.special b { color: var(--amber); }
+.move.glow { box-shadow: 0 0 0 3px var(--amber); }
+.move:disabled { opacity: .4; }
+.pit3d { display: block; background: #0b0c08; }
+.pit3d canvas.gl { position: absolute; top: 0; left: 0; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.hudrow { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; pointer-events: none; background: linear-gradient(#0b0c08e6, #0b0c0800); }
+.hudrow .fhud { padding: 6px 8px; background: #00000070; border-radius: 10px; min-width: 0; }
+.hudrow .fhud .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hudrow .fhud .row.between:first-child { flex-wrap: wrap; gap: 0 6px; }
+.drag-hint { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: .72rem; color: var(--muted); pointer-events: none; z-index: 2; }
+.pit3d .floater { position: absolute; z-index: 3; top: auto; }
+.cover.end3d { background: linear-gradient(to bottom, #0b0c0800 0%, #0b0c0800 30%, var(--bg) 62%); justify-content: flex-end; padding-bottom: 28px; }
+.v3d { position: relative; }
+.v3d canvas.gl { position: absolute; top: 0; left: 0; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+.mode-hero .v3d { width: 132px; height: 132px; }
+.detail-hero .v3d { width: 100%; height: 240px; }
+.cover { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 5; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
+.cover[hidden] { display: none !important; }
+.endcard { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+.endcard h1 { font-size: 2.4rem; }
+.win { color: var(--amber); } .lose { color: var(--bad); }
+
+/* Onboarding */
+.onb { display: flex; flex-direction: column; gap: 18px; padding-top: 16px; }
+.onb h1 { font-size: 2.6rem; letter-spacing: .1em; line-height: 1; }
+.onb h1 b { color: var(--amber); }
+.starters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.starter { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.starter .bugwrap { width: 80px; height: 80px; }
+.starter[aria-pressed="true"] { border-color: var(--amber); background: #2c2410; }
+
+#toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + 18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 24px #0008; }
+.sheet-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 50; background: #000a; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 480px; background: var(--panel); border-radius: 20px 20px 0 0; border: 1px solid var(--line); max-height: 80%; overflow-y: auto;
+  padding-block: 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 12px; }
+/* Header + settings */
+.iconbtn { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
+.iconbtn svg { width: 20px; height: 20px; }
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.toggle { min-width: 64px; min-height: 40px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); font-family: var(--font-display); font-weight: 600; }
+.toggle[aria-pressed="true"] { background: var(--amber); color: var(--amber-ink); border-color: transparent; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+.seg button { min-height: 40px; border-radius: 9px; font-family: var(--font-display); font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--amber); color: var(--amber-ink); }
+.btn.danger { border-color: #ef5e4e66; color: var(--bad); background: #2a1512; }
+.btn.primary.danger { background: var(--bad); color: #fff; }
+.coach { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "l b" "p b"; gap: 4px 12px; align-items: center; padding: 12px 14px; border-radius: var(--r); background: #2c2410; border: 1px solid #f2ab3c55; }
+.coach .label { grid-area: l; color: var(--amber); } .coach p { grid-area: p; } .coach .btn { grid-area: b; }
+#errbar { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; background: var(--panel); border: 1px solid var(--bad); border-radius: 14px; padding: 10px 12px; max-width: calc(100% - 32px); box-shadow: 0 12px 32px #000a; }
+/* Battle extras */
+.bt-main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.bt-side { display: flex; flex-direction: column; }
+.fhud.right { text-align: right; }
+.fhud.right .row.between:first-child { flex-direction: row-reverse; }
+.status { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip { font-style: normal; font-size: .66rem; font-weight: 600; padding: 1px 6px; border-radius: 99px; background: #ffffff14; color: var(--fg); }
+.c-poison { background: #d872ec33; color: var(--venom); } .c-shield { background: #73a8e633; color: var(--armor); }
+.c-slow { background: #55d3a033; color: var(--swarm); } .c-stun { background: #f2ab3c33; color: var(--amber); }
+.eff { font-style: normal; font-weight: 700; font-size: .68rem; white-space: nowrap; }
+.eff.up { color: var(--good); } .eff.down { color: var(--bad); }
+.move { position: relative; }
+.move kbd { display: none; position: absolute; top: 4px; right: 6px; font: 600 .62rem var(--font-display); color: var(--muted); }
+html.kbd .move kbd { display: block; }
+#fleeBtn.armed { background: var(--bad); color: #fff; border-color: transparent; }
+.pit-loading { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: radial-gradient(70% 55% at 50% 55%, #2a2616 0%, #0b0c08 75%); }
+.pit-loading span { font-family: var(--font-display); letter-spacing: .14em; text-transform: uppercase; font-size: .8rem; color: var(--muted); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.v3d.celebrate { width: 100%; height: 220px; }
+
+/* Wide screens, desktop and TV (Xbox Edge): arena left, controls right */
+@media (min-width: 900px) and (orientation: landscape) {
+  #shell, nav.tabs .row { max-width: 960px; }
+  .mode-list { grid-template-columns: repeat(4, 1fr); }
+  .buglist { display: grid; grid-template-columns: 1fr 1fr; }
+  .picker { grid-template-columns: repeat(6, 1fr); }
+  .dex { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .sheet { max-width: 640px; border-radius: 20px; margin-bottom: 4vh; }
+  .sheet-backdrop { align-items: center; }
+  .bt { max-width: none; padding-left: max(24px, 3vw); padding-right: max(24px, 3vw); }
+  .bt-main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 440px); grid-template-rows: minmax(0, 1fr); gap: 20px; }
+  .bt-side { justify-content: flex-end; padding-bottom: 12px; gap: 10px; }
+  .bt-side .log { text-align: left; font-size: 1.05rem; }
+  .bt-side .moves { grid-template-columns: 1fr; }
+  .bt-side .move { min-height: 84px; align-items: flex-start; padding: 10px 16px; text-align: left; }
+  .bt-side .move span { text-align: left; }
+  .detail-hero .v3d { height: 300px; }
+}
+/* Big screens / TV: 10-foot type and TV-safe margins */
+@media (min-width: 1280px) and (orientation: landscape) {
+  html { font-size: 19px; }
+  #shell { padding-top: 2.5vh; }
+  nav.tabs { padding-bottom: max(env(safe-area-inset-bottom, 0px), 2.5vh); }
+  .bt { padding-top: 3vh; padding-bottom: 3vh; padding-left: 5vw; padding-right: 5vw; }
+  :root { --tab-h: 76px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+
+<div id="shell">
+  <header class="top" id="topbar" hidden>
+    <div class="brand">SWARM<b>BORN</b></div>
+    <div class="row" style="gap:8px">
+      <div class="amber-pill num" id="amberPill" aria-label="Amber"><i></i><span id="amberVal">0</span></div>
+      <button class="iconbtn" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </header>
+  <main id="app"></main>
+</div>
+<nav class="tabs" id="tabs" hidden aria-label="Main">
+  <div class="row">
+    <button data-tab="arena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Arena</button>
+    <button data-tab="bugs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="14" rx="5" ry="6"/><circle cx="12" cy="6" r="2.5"/><path d="M7 11 3 9M7 15H3M7 18l-3 2M17 11l4-2M17 15h4M17 18l3 2"/></svg>Bugs</button>
+    <button data-tab="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</button>
+    <button data-tab="eggs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11z"/></svg>Eggs<span class="dot" id="eggDot" hidden></span></button>
+    <button data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</button>
+  </div>
+</nav>
+<div id="battle" hidden></div>
+<div id="toast" hidden></div>
+<div id="sheetRoot"></div>
+
+<script id="three-lib" async src="./vendor/three.min.js"></script>
+<script id="engine">
+/* ===== SWARMBORN engine: data + pure game rules. No DOM access. ===== */
+const SW = (() => {
+  const TYPES = {
+    venom: { name: 'Venom', beats: 'swarm' },
+    armor: { name: 'Armor', beats: 'venom' },
+    swarm: { name: 'Swarm', beats: 'armor' },
+  };
+  const typeMult = (atk, def) => TYPES[atk].beats === def ? 1.2 : TYPES[def].beats === atk ? 0.85 : 1;
+
+  const SPECIALS = {
+    tailSting:   { name: 'Tail Sting',    desc: 'Heavy sting that poisons for 3 turns.', power: 22, poison: true },
+    barbStrike:  { name: 'Barb Strike',   desc: 'Stings twice.', power: 15, hits: [2, 2] },
+    venomCoil:   { name: 'Venom Coil',    desc: 'Poisons, 30% chance to stun.', power: 18, poison: true, stun: 0.3 },
+    rollUp:      { name: 'Roll Up',       desc: 'Curl into a shield worth 30% of max HP.', power: 0, shield: 0.3 },
+    hornToss:    { name: 'Horn Toss',     desc: 'Massive hit, 35% chance to stun.', power: 27, stun: 0.35 },
+    scytheFlurry:{ name: 'Scythe Flurry', desc: 'Slashes three times.', power: 10, hits: [3, 3] },
+    swarmCall:   { name: 'Swarm Call',    desc: 'Calls 2 to 4 sisters to bite.', power: 10, hits: [2, 4] },
+    webTrap:     { name: 'Web Trap',      desc: 'Slows the target for 3 turns, 25% stun.', power: 20, slow: 3, stun: 0.25 },
+    plague:      { name: 'Plague Feast',  desc: 'Bite that heals you for half the damage.', power: 19, lifesteal: 0.5 },
+  };
+
+  // Base stats are for Lv 1, stage 1. Looks drive the SVG generator.
+  const SPECIES = {
+    wasp:      { type: 'venom', rarity: 'common', names: ['Wasp', 'Hornet', 'Tarantula Hawk'], base: { hp: 100, atk: 14, def: 11, spd: 13 }, special: 'barbStrike',
+                 look: { c1: '#e2b23a', c2: '#2a2112', parts: { legs: 3, antennae: 1, wings: 1, stinger: 1, banded: 1, thin: 1 } } },
+    scorpion:  { type: 'venom', rarity: 'rare',   names: ['Scorpion', 'Emperor Scorpion', 'Deathstalker'], base: { hp: 100, atk: 13, def: 11, spd: 9 }, special: 'tailSting',
+                 look: { c1: '#c9873e', c2: '#5b2e10', parts: { legs: 4, pincers: 1, tail: 1 } } },
+    centipede: { type: 'venom', rarity: 'epic',   names: ['Centipede', 'Giant Centipede', 'Elder Centipede'], base: { hp: 102, atk: 13, def: 11, spd: 11 }, special: 'venomCoil',
+                 look: { c1: '#b5442f', c2: '#f1b24a', parts: { segmented: 1, fangs: 1, antennae: 1 } } },
+    pillbug:   { type: 'armor', rarity: 'common', names: ['Pill Bug', 'Armadillo Bug', 'Iron Isopod'], base: { hp: 110, atk: 11, def: 14, spd: 6 }, special: 'rollUp',
+                 look: { c1: '#7d8796', c2: '#3a404a', parts: { legs: 4, antennae: 1, banded: 1, wide: 1 } } },
+    beetle:    { type: 'armor', rarity: 'rare',   names: ['Beetle', 'Stag Beetle', 'Goliath Beetle'], base: { hp: 106, atk: 13, def: 12, spd: 7 }, special: 'hornToss',
+                 look: { c1: '#3f6fb3', c2: '#a9d1ff', parts: { legs: 3, antennae: 1, horn: 1, shell: 1, wide: 1 } } },
+    mantis:    { type: 'armor', rarity: 'epic',   names: ['Mantis', 'Orchid Mantis', 'Ghost Mantis'], base: { hp: 102, atk: 14, def: 11, spd: 12 }, special: 'scytheFlurry',
+                 look: { c1: '#7fbf4d', c2: '#e8f5c8', parts: { legs: 2, antennae: 1, scythes: 1, wings: 1, thin: 1 } } },
+    ant:       { type: 'swarm', rarity: 'common', names: ['Ant', 'Bullet Ant', 'Army Ant Queen'], base: { hp: 104, atk: 14, def: 11, spd: 12 }, special: 'swarmCall',
+                 look: { c1: '#a33a26', c2: '#ffb38a', parts: { legs: 3, antennae: 1, fangs: 1, thin: 1 } } },
+    spider:    { type: 'swarm', rarity: 'rare',   names: ['Spider', 'Wolf Spider', 'Goliath Birdeater'], base: { hp: 108, atk: 15, def: 11, spd: 11 }, special: 'webTrap',
+                 look: { c1: '#4a3a33', c2: '#e86a3a', parts: { legs: 4, longLegs: 1, fangs: 1, mark: 1 } } },
+    locust:    { type: 'swarm', rarity: 'epic',   names: ['Locust', 'Plague Locust', 'Storm Locust'], base: { hp: 104, atk: 15, def: 11, spd: 13 }, special: 'plague',
+                 look: { c1: '#b8a43a', c2: '#5a7a2a', parts: { legs: 3, antennae: 1, wings: 1, thin: 1 } } },
+  };
+  const SPECIES_IDS = Object.keys(SPECIES);
+  const isSpecies = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SPECIES, k);
+  const RARITY_ORDER = ['common', 'rare', 'epic'];
+  const HATCH_WINS = { common: 2, rare: 3, epic: 5 };
+  const MAX_EGGS = 4, MAX_LEVEL = 20;
+  const EVOLVE_AT = [5, 10];
+  const STAGE_MULT = [1, 1.2, 1.42];
+
+  const TALENTS = {
+    power: { name: 'Power', nodes: ['+10% Attack', '+20% Special damage', '+15% Crit chance'] },
+    shell: { name: 'Shell', nodes: ['+12% Max HP', '+12% Defense', 'Reflect 15% of damage'] },
+    speed: { name: 'Speed', nodes: ['+3 Speed', '10% Dodge', 'Special recharges 1 turn faster'] },
+  };
+
+  const MODS = {
+    toxic:   { name: 'Toxic Mist',  desc: 'Venom bugs deal +25%', typeBoost: 'venom', boost: 0.25 },
+    iron:    { name: 'Iron Rain',   desc: 'Armor bugs deal +25%', typeBoost: 'armor', boost: 0.25 },
+    hive:    { name: 'Hive Pulse',  desc: 'Swarm bugs deal +25%', typeBoost: 'swarm', boost: 0.25 },
+    mud:     { name: 'Mud',         desc: 'Everyone −3 Speed', spd: -3 },
+    heat:    { name: 'Heatwave',    desc: 'Everyone loses 4 HP a turn', tick: 4 },
+    moon:    { name: 'Full Moon',   desc: '+20% Crit chance', crit: 0.2 },
+    dew:     { name: 'Morning Dew', desc: 'Guard heals double', guardHeal: 2 },
+    frenzy:  { name: 'Frenzy',      desc: 'All damage +30%', dmg: 0.3 },
+  };
+  const MOD_IDS = Object.keys(MODS);
+
+  const BIOMES = [
+    { id: 'garden', name: 'Garden Border', blurb: 'Dew, ants and a hornet nest under the roses.', mods: ['dew', 'hive', 'frenzy'],
+      fights: [{ sp: 'ant', lv: 1 }, { sp: 'pillbug', lv: 2 }, { sp: 'wasp', lv: 3 }, { sp: 'spider', lv: 4 }],
+      boss: { sp: 'wasp', lv: 6, stage: 1, name: 'Queen Hornet' } },
+    { id: 'desert', name: 'Salt Flats', blurb: 'Heat shimmer, stingers and buried claws.', mods: ['heat', 'toxic', 'mud'],
+      fights: [{ sp: 'pillbug', lv: 6 }, { sp: 'scorpion', lv: 7 }, { sp: 'locust', lv: 8 }, { sp: 'beetle', lv: 9 }],
+      boss: { sp: 'scorpion', lv: 11, stage: 2, name: 'Deathstalker King' } },
+    { id: 'cave', name: 'Blind Cave', blurb: 'No light, only clicking in the dark.', mods: ['moon', 'mud', 'iron'],
+      fights: [{ sp: 'spider', lv: 11 }, { sp: 'mantis', lv: 12 }, { sp: 'centipede', lv: 13 }, { sp: 'beetle', lv: 14 }],
+      boss: { sp: 'centipede', lv: 16, stage: 2, name: 'Elder Centipede' } },
+  ];
+  const COMING_SOON = [
+    { name: 'Jungle Canopy', blurb: 'Expansion: tree frogs, orchid hunters, bullet ants.' },
+    { name: 'Tide Pools', blurb: 'Expansion: sea creatures, crabs and sea spiders.' },
+    { name: 'Reptile Realm', blurb: 'Expansion: geckos, chameleons and skinks join the arena.' },
+  ];
+
+  // --- RNG ---
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const hashStr = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const pick = (arr, rng) => arr[Math.floor(rng() * arr.length) % arr.length];
+  const dateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  // --- Bugs ---
+  const emptyTalents = () => ({ power: 0, shell: 0, speed: 0 });
+  function makeBug(sp, level = 1, stage = 0, extra = {}) {
+    return { id: extra.id || 0, sp, hy: null, level, xp: 0, stage, talents: emptyTalents(), name: extra.name || null };
+  }
+  const isHybrid = (bug) => !!bug.hy;
+  function bugType(bug) { return bug.hy ? SPECIES[bug.hy.a].type : SPECIES[bug.sp].type; }
+  function bugName(bug) {
+    if (bug.name) return bug.name;
+    if (bug.hy) return hybridName(bug.hy.a, bug.hy.b);
+    return SPECIES[bug.sp].names[bug.stage];
+  }
+  function hybridName(a, b) {
+    const A = SPECIES[a].names[0].replace(/\s+/g, ''), B = SPECIES[b].names[0].replace(/\s+/g, '');
+    const left = A.slice(0, Math.max(3, Math.ceil(A.length * 0.6)));
+    const right = B.slice(Math.floor(B.length * 0.45)).toLowerCase();
+    return left + right;
+  }
+  function bugLook(bug) {
+    if (!bug.hy) return SPECIES[bug.sp].look;
+    const A = SPECIES[bug.hy.a].look, B = SPECIES[bug.hy.b].look;
+    const head = ['pincers', 'fangs', 'horn', 'scythes'], tail = ['tail', 'stinger', 'wings'];
+    const parts = { ...A.parts };
+    for (const k of head.concat(tail)) { delete parts[k]; if (B.parts[k]) parts[k] = 1; }
+    if (!head.some((k) => parts[k])) for (const k of head) if (A.parts[k]) parts[k] = 1;
+    return { c1: A.c1, c2: B.c2, parts };
+  }
+  function bugSpecialId(bug) { return bug.hy ? SPECIES[bug.hy.b].special : SPECIES[bug.sp].special; }
+  function bugSpecialType(bug) { return bug.hy ? SPECIES[bug.hy.b].type : SPECIES[bug.sp].type; }
+  function baseStats(bug) {
+    if (!bug.hy) return SPECIES[bug.sp].base;
+    const A = SPECIES[bug.hy.a].base, B = SPECIES[bug.hy.b].base, o = {};
+    for (const k of ['hp', 'atk', 'def', 'spd']) o[k] = (A[k] + B[k]) / 2 * 1.25; // hybrids skip evolution, so start stronger
+    return o;
+  }
+  function bugStats(bug) {
+    const b = baseStats(bug), t = bug.talents;
+    const sm = STAGE_MULT[bug.hy ? 0 : bug.stage], lm = 1 + 0.07 * (bug.level - 1);
+    let hp = b.hp * sm * lm, atk = b.atk * sm * lm, def = b.def * sm * lm, spd = b.spd + (bug.level - 1) * 0.25 + (bug.hy ? 0 : bug.stage);
+    if (t.power >= 1) atk *= 1.10;
+    if (t.shell >= 1) hp *= 1.12;
+    if (t.shell >= 2) def *= 1.12;
+    if (t.speed >= 1) spd += 3;
+    return {
+      hp: Math.round(hp), atk: Math.round(atk * 10) / 10, def: Math.round(def * 10) / 10, spd: Math.round(spd),
+      crit: 0.08 + (t.power >= 3 ? 0.15 : 0), dodge: t.speed >= 2 ? 0.1 : 0, thorns: t.shell >= 3 ? 0.15 : 0,
+      specBoost: t.power >= 2 ? 1.2 : 1, cdMax: t.speed >= 3 ? 2 : 3,
+    };
+  }
+  const xpToNext = (level) => 15 + level * 10;
+  function addXp(bug, amount) {
+    const ups = [];
+    if (bug.level >= MAX_LEVEL) return ups;
+    bug.xp += amount;
+    while (bug.level < MAX_LEVEL && bug.xp >= xpToNext(bug.level)) { bug.xp -= xpToNext(bug.level); bug.level++; ups.push(bug.level); }
+    if (bug.level >= MAX_LEVEL) bug.xp = 0;
+    return ups;
+  }
+  const canEvolve = (bug) => !bug.hy && bug.stage < 2 && bug.level >= EVOLVE_AT[bug.stage];
+  function evolve(bug) { if (!canEvolve(bug)) return false; bug.stage++; return true; }
+  const talentPoints = (bug) => (bug.level - 1) - (bug.talents.power + bug.talents.shell + bug.talents.speed);
+  function learnTalent(bug, branch) {
+    if (!TALENTS[branch] || talentPoints(bug) < 1 || bug.talents[branch] >= 3) return false;
+    bug.talents[branch]++; return true;
+  }
+  const canSplice = (a, b) => !!a && !!b && a.id !== b.id && a.level >= 3 && b.level >= 3;
+  const SPLICE_COST = 60;
+  function splice(a, b) {
+    const sa = a.hy ? a.hy.a : a.sp, sb = b.hy ? b.hy.b : b.sp;
+    const bug = makeBug(null, 1, 0);
+    bug.hy = { a: sa, b: sb };
+    return bug;
+  }
+
+  // --- Eggs ---
+  function rollRarity(weights, rng) {
+    const total = weights.common + weights.rare + weights.epic; let r = rng() * total;
+    for (const k of RARITY_ORDER) { if ((r -= weights[k]) < 0) return k; }
+    return 'common';
+  }
+  const EGG_WEIGHTS = { quick: { common: 70, rare: 25, epic: 5 }, story: { common: 55, rare: 35, epic: 10 }, boss: { common: 0, rare: 60, epic: 40 }, daily: { common: 0, rare: 55, epic: 45 } };
+  const makeEgg = (rarity) => ({ rarity, left: HATCH_WINS[rarity] });
+  function hatch(egg, rng) {
+    const pool = SPECIES_IDS.filter((id) => SPECIES[id].rarity === egg.rarity);
+    return makeBug(pick(pool, rng), 1, 0);
+  }
+
+  // --- Battle ---
+  function makeFighter(bug, opts = {}) {
+    const s = bugStats(bug);
+    const hp = Math.round(s.hp * (opts.hpScale || 1));
+    return {
+      name: opts.name || bugName(bug), level: bug.level, look: bugLook(bug), stage: bug.hy ? 0 : bug.stage,
+      type: bugType(bug), special: SPECIALS[bugSpecialId(bug)], specialType: bugSpecialType(bug),
+      maxHp: hp, hp, atk: s.atk * (opts.atkScale || 1), def: s.def, spd: s.spd, crit: s.crit, dodge: s.dodge, thorns: s.thorns,
+      specBoost: s.specBoost, cdMax: s.cdMax, cd: 0, shield: 0, poison: 0, stun: false, slow: 0, guard: false,
+    };
+  }
+  function newBattle(pBug, eBug, mods = [], opts = {}) {
+    return { p: makeFighter(pBug, opts.p || {}), e: makeFighter(eBug, opts.e || {}), mods: mods.slice(), turn: 1, over: false, winner: null };
+  }
+  const modSum = (B, key) => B.mods.reduce((s, id) => s + (MODS[id][key] || 0), 0);
+  const effSpd = (B, f) => f.spd + modSum(B, 'spd') - (f.slow > 0 ? 5 : 0);
+
+  function dealHit(B, side, power, type, isSpecial, rng, ev) {
+    const A = B[side], oside = side === 'p' ? 'e' : 'p', D = B[oside];
+    if (rng() < D.dodge) { ev.push({ k: 'miss', who: oside }); return 0; }
+    let mult = typeMult(type, D.type) * (1 + modSum(B, 'dmg'));
+    for (const id of B.mods) if (MODS[id].typeBoost === type) mult *= 1 + MODS[id].boost;
+    const crit = rng() < A.crit + modSum(B, 'crit');
+    let dmg = power * (A.atk / D.def) * mult * (crit ? 1.6 : 1) * (0.8 + 0.4 * rng());
+    if (isSpecial) dmg *= A.specBoost;
+    if (D.guard) dmg *= 0.4;
+    dmg = Math.max(1, Math.round(dmg));
+    let toHp = dmg;
+    if (D.shield > 0) { const ab = Math.min(D.shield, toHp); D.shield -= ab; toHp -= ab; }
+    D.hp = Math.max(0, D.hp - toHp);
+    ev.push({ k: 'hit', who: oside, amt: dmg, crit, eff: mult >= 1.15 ? 'super' : mult < 0.9 ? 'weak' : '', hp: D.hp, shielded: dmg - toHp });
+    if (D.thorns > 0 && toHp > 0) {
+      const r = Math.max(1, Math.round(toHp * D.thorns)); A.hp = Math.max(0, A.hp - r);
+      ev.push({ k: 'hit', who: side, amt: r, crit: false, eff: '', hp: A.hp, thorns: true });
+    }
+    return toHp;
+  }
+
+  function act(B, side, move, rng, ev) {
+    const A = B[side], oside = side === 'p' ? 'e' : 'p', D = B[oside];
+    if (A.hp <= 0 || D.hp <= 0) return;
+    if (A.stun) { A.stun = false; ev.push({ k: 'log', text: `${A.name} is stunned and can't move!` }); return; }
+    if (move === 'guard') return; // handled at start of turn
+    ev.push({ k: 'act', who: side, special: move === 'special' && A.cd === 0 });
+    if (move === 'special' && A.cd === 0) {
+      const sp = A.special; A.cd = A.cdMax;
+      ev.push({ k: 'log', text: `${A.name} uses ${sp.name}!` });
+      if (sp.shield) { A.shield = Math.round(A.maxHp * sp.shield); ev.push({ k: 'status', who: side, text: `Shield ${A.shield}` }); }
+      if (sp.power > 0) {
+        const [lo, hi] = sp.hits || [1, 1];
+        const n = lo + Math.floor(rng() * (hi - lo + 1));
+        let total = 0;
+        for (let i = 0; i < n && D.hp > 0; i++) total += dealHit(B, side, sp.power, A.specialType, true, rng, ev);
+        if (n > 1) ev.push({ k: 'log', text: `Hit ${n} times!` });
+        if (D.hp > 0) {
+          if (sp.poison) { D.poison = 3; ev.push({ k: 'status', who: oside, text: 'Poisoned' }); }
+          if (sp.slow) { D.slow = sp.slow; ev.push({ k: 'status', who: oside, text: 'Slowed' }); }
+          if (sp.stun && rng() < sp.stun) { D.stun = true; ev.push({ k: 'status', who: oside, text: 'Stunned' }); }
+        }
+        if (sp.lifesteal && total > 0) { const h = Math.round(total * sp.lifesteal); A.hp = Math.min(A.maxHp, A.hp + h); ev.push({ k: 'heal', who: side, amt: h, hp: A.hp }); }
+      }
+    } else {
+      ev.push({ k: 'log', text: `${A.name} strikes.` });
+      dealHit(B, side, 20, A.type, false, rng, ev);
+    }
+  }
+
+  function resolveTurn(B, pMove, eMove, rng = Math.random) {
+    const ev = [];
+    if (B.over) return ev;
+    const moves = { p: pMove, e: eMove };
+    for (const s of ['p', 'e']) {
+      const f = B[s];
+      if (moves[s] === 'special' && f.cd > 0) moves[s] = 'strike';
+      f.guard = moves[s] === 'guard' && !f.stun;
+      if (f.guard) {
+        const h = Math.round(f.maxHp * 0.08 * (B.mods.some((m) => MODS[m].guardHeal) ? 2 : 1));
+        f.hp = Math.min(f.maxHp, f.hp + h);
+        ev.push({ k: 'guard', who: s }, { k: 'log', text: `${f.name} guards.` }, { k: 'heal', who: s, amt: h, hp: f.hp });
+      }
+    }
+    const sp = effSpd(B, B.p), se = effSpd(B, B.e);
+    const order = sp > se || (sp === se && rng() < 0.5) ? ['p', 'e'] : ['e', 'p'];
+    for (const s of order) act(B, s, moves[s], rng, ev);
+    // end of turn
+    const tick = modSum(B, 'tick');
+    for (const s of ['p', 'e']) {
+      const f = B[s];
+      if (f.hp > 0 && f.poison > 0) { const d = Math.max(1, Math.round(f.maxHp * 0.06)); f.hp = Math.max(0, f.hp - d); f.poison--; ev.push({ k: 'hit', who: s, amt: d, crit: false, eff: '', hp: f.hp, dot: 'poison' }); }
+      if (f.hp > 0 && tick) { f.hp = Math.max(0, f.hp - tick); ev.push({ k: 'hit', who: s, amt: tick, crit: false, eff: '', hp: f.hp, dot: 'heat' }); }
+      if (f.hp > 0 && B.turn >= 10) { const d = Math.max(1, Math.round(f.maxHp * 0.05 * (B.turn - 9))); f.hp = Math.max(0, f.hp - d); ev.push({ k: 'hit', who: s, amt: d, crit: false, eff: '', hp: f.hp, dot: 'shrink' }); }
+      if (f.slow > 0) f.slow--;
+      if (f.cd > 0) f.cd--;
+      f.guard = false;
+    }
+    B.turn++;
+    if (B.p.hp <= 0 || B.e.hp <= 0) {
+      B.over = true;
+      B.winner = B.p.hp <= 0 && B.e.hp <= 0 ? (B.p.hp >= B.e.hp ? 'p' : 'e') : B.p.hp > 0 ? 'p' : 'e';
+      ev.push({ k: 'end', winner: B.winner });
+    }
+    return ev;
+  }
+
+  function aiMove(B, side = 'e', rng = Math.random) {
+    const me = B[side], foe = B[side === 'e' ? 'p' : 'e'];
+    if (me.cd === 0) {
+      if (me.special.shield) { if (me.hp < me.maxHp * 0.7 && me.shield === 0) return 'special'; }
+      else if (rng() < 0.75) return 'special';
+    }
+    const foeThreat = foe.cd === 0 && foe.special.power >= 18;
+    if (me.hp < me.maxHp * 0.35 && rng() < (foeThreat ? 0.55 : 0.3)) return 'guard';
+    return 'strike';
+  }
+
+  // Rewards
+  const winXp = (enemyLevel) => 12 + enemyLevel * 5;
+  const winAmber = (enemyLevel) => 15 + enemyLevel * 2;
+
+  function enemyFor(sp, lv, stage) {
+    const st = stage != null ? stage : lv >= 10 ? 2 : lv >= 5 ? 1 : 0;
+    const bug = makeBug(sp, lv, st);
+    const pts = lv - 1, order = ['power', 'shell', 'speed'];
+    for (let i = 0; i < Math.min(pts, 6); i++) bug.talents[order[i % 3]] = Math.min(3, bug.talents[order[i % 3]] + 1);
+    return bug;
+  }
+  function randomHybrid(rng, lv) {
+    const a = pick(SPECIES_IDS, rng); let b = pick(SPECIES_IDS, rng); if (b === a) b = SPECIES_IDS[(SPECIES_IDS.indexOf(a) + 3) % SPECIES_IDS.length];
+    const bug = makeBug(null, lv, 0); bug.hy = { a, b };
+    const order = ['power', 'shell', 'speed'];
+    for (let i = 0; i < Math.min(lv - 1, 6); i++) bug.talents[order[i % 3]]++;
+    return bug;
+  }
+  function dailyChallenge(key = dateKey(), playerLevel = 1) {
+    const rng = mulberry32(hashStr('swarmborn-daily-' + key));
+    const lv = Math.max(3, Math.min(MAX_LEVEL, playerLevel + 1));
+    const enemy = randomHybrid(rng, lv);
+    const mod = pick(MOD_IDS, rng);
+    return { key, enemy, mod };
+  }
+
+  // Trader offers rotate every 3 wins
+  function traderOffers(seed) {
+    const rng = mulberry32(hashStr('trader-' + seed));
+    const swapA = pick(SPECIES_IDS, rng);
+    const giveType = pick(Object.keys(TYPES), rng);
+    const lv = 3 + Math.floor(rng() * 5);
+    return [
+      { id: `${seed}-a`, kind: 'bugForEgg', give: { rarity: 'common' }, get: { egg: 'rare' }, text: 'Any Common bug for a Rare egg' },
+      { id: `${seed}-b`, kind: 'amberForEgg', give: { amber: 140 }, get: { egg: 'epic' }, text: '140 amber for an Epic egg' },
+      { id: `${seed}-c`, kind: 'swap', give: { type: giveType, minLevel: Math.max(2, lv - 2) }, get: { sp: swapA, level: lv },
+        text: `Any ${TYPES[giveType].name} bug Lv ${Math.max(2, lv - 2)}+ for a Lv ${lv} ${SPECIES[swapA].names[0]}` },
+    ];
+  }
+
+  // Friend trade codes. Untrusted input: decode validates and clamps everything.
+  function encodeBug(bug, nonce) {
+    const o = { v: 1, sp: bug.sp, hy: bug.hy, l: bug.level, s: bug.stage, t: bug.talents, n: nonce };
+    const json = JSON.stringify(o);
+    const b64 = typeof btoa === 'function' ? btoa(json) : Buffer.from(json).toString('base64');
+    return 'SWB1-' + b64 + '-' + (hashStr(b64) % 9973).toString(36);
+  }
+  function decodeBug(code) {
+    try {
+      const m = /^SWB1-([A-Za-z0-9+/=]+)-([0-9a-z]+)$/.exec(String(code).replace(/\s+/g, ''));
+      if (!m || (hashStr(m[1]) % 9973).toString(36) !== m[2]) return null;
+      const json = typeof atob === 'function' ? atob(m[1]) : Buffer.from(m[1], 'base64').toString();
+      const o = JSON.parse(json);
+      if (!o || o.v !== 1 || typeof o.n !== 'string' || o.n.length > 32) return null;
+      const lv = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(o.l) || 1)));
+      let bug;
+      if (o.hy) {
+        if (typeof o.hy !== 'object' || !isSpecies(o.hy.a) || !isSpecies(o.hy.b)) return null;
+        bug = makeBug(null, lv, 0); bug.hy = { a: o.hy.a, b: o.hy.b };
+      } else {
+        if (!isSpecies(o.sp)) return null;
+        const maxStage = lv >= EVOLVE_AT[1] ? 2 : lv >= EVOLVE_AT[0] ? 1 : 0;
+        bug = makeBug(o.sp, lv, Math.max(0, Math.min(maxStage, Math.floor(Number(o.s) || 0))));
+      }
+      let budget = lv - 1;
+      for (const k of ['power', 'shell', 'speed']) {
+        const v = Math.max(0, Math.min(3, Math.floor(Number(o.t && o.t[k]) || 0), budget));
+        bug.talents[k] = v; budget -= v;
+      }
+      return { bug, nonce: o.n };
+    } catch (e) { return null; }
+  }
+
+  const moveHint = (atkType, defType) => { const m = typeMult(atkType, defType); return m > 1 ? 'super' : m < 1 ? 'weak' : ''; };
+
+  // ---- Save validation. Everything read from storage or a pasted code is untrusted. ----
+  const toB64 = (t) => typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(t))) : Buffer.from(t, 'utf8').toString('base64');
+  const fromB64 = (b) => typeof atob === 'function' ? decodeURIComponent(escape(atob(b))) : Buffer.from(b, 'base64').toString('utf8');
+  const int = (v, lo, hi, d) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+  const str = (v, max) => typeof v === 'string' ? v.slice(0, max) : '';
+  function sanitizeBug(o) {
+    if (!o || typeof o !== 'object') return null;
+    const lv = int(o.level, 1, MAX_LEVEL, 1);
+    let bug;
+    if (o.hy) {
+      if (typeof o.hy !== 'object' || !isSpecies(o.hy.a) || !isSpecies(o.hy.b)) return null;
+      bug = makeBug(null, lv, 0); bug.hy = { a: o.hy.a, b: o.hy.b };
+    } else {
+      if (!isSpecies(o.sp)) return null;
+      const maxStage = lv >= EVOLVE_AT[1] ? 2 : lv >= EVOLVE_AT[0] ? 1 : 0;
+      bug = makeBug(o.sp, lv, int(o.stage, 0, maxStage, 0));
+    }
+    bug.xp = lv >= MAX_LEVEL ? 0 : int(o.xp, 0, xpToNext(lv) - 1, 0);
+    let budget = lv - 1;
+    for (const k of ['power', 'shell', 'speed']) { const v = Math.min(int(o.talents && o.talents[k], 0, 3, 0), budget); bug.talents[k] = v; budget -= v; }
+    bug.name = typeof o.name === 'string' ? o.name.slice(0, 24) : null;
+    bug.id = int(o.id, 0, 1e9, 0);
+    return bug;
+  }
+  function sanitizeSave(raw) {
+    const d = raw && typeof raw === 'object' ? raw : {};
+    const out = { v: 1, player: str(d.player, 16), bugs: [], active: null, amber: int(d.amber, 0, 9999999, 60), eggs: [], dex: {}, hybrids: [],
+      story: { b: 0, f: 0, done: false }, wins: int(d.wins, 0, 1e9, 0), daily: str(d.daily, 10), tradeDone: [], codes: [], tut: !!d.tut, nextId: 1, onboarded: !!d.onboarded, seen: {} };
+    const ids = new Set();
+    for (const b of Array.isArray(d.bugs) ? d.bugs.slice(0, 500) : []) {
+      const c = sanitizeBug(b); if (!c) continue;
+      if (!c.id || ids.has(c.id)) c.id = 0; else ids.add(c.id);
+      out.bugs.push(c);
+    }
+    let next = int(d.nextId, 1, 1e9, 1);
+    for (const id of ids) next = Math.max(next, id + 1);
+    for (const b of out.bugs) if (!b.id) { b.id = next++; ids.add(b.id); }
+    out.nextId = next;
+    out.active = ids.has(d.active) ? d.active : out.bugs[0] ? out.bugs[0].id : null;
+    if (!out.bugs.length) out.onboarded = false;
+    for (const e of Array.isArray(d.eggs) ? d.eggs : []) {
+      if (out.eggs.length >= MAX_EGGS) break;
+      if (e && Object.prototype.hasOwnProperty.call(HATCH_WINS, e.rarity)) out.eggs.push({ rarity: e.rarity, left: int(e.left, 0, HATCH_WINS[e.rarity], HATCH_WINS[e.rarity]) });
+    }
+    if (d.dex && typeof d.dex === 'object') for (const id of SPECIES_IDS) if (Array.isArray(d.dex[id])) out.dex[id] = [0, 1, 2].map((i) => d.dex[id][i] ? 1 : 0);
+    for (const b of out.bugs) if (!b.hy) { const x = out.dex[b.sp] || [0, 0, 0]; x[b.stage] = 1; out.dex[b.sp] = x; }
+    const strs = (a, n, max) => (Array.isArray(a) ? a : []).filter((x) => typeof x === 'string').slice(-n).map((x) => x.slice(0, max));
+    out.hybrids = strs(d.hybrids, 200, 40);
+    out.tradeDone = strs(d.tradeDone, 60, 40);
+    out.codes = strs(d.codes, 500, 40);
+    if (d.story && typeof d.story === 'object') out.story = { b: int(d.story.b, 0, BIOMES.length - 1, 0), f: int(d.story.f, 0, 4, 0), done: !!d.story.done };
+    if (d.seen && typeof d.seen === 'object') for (const k of ['lab', 'eggs', 'trade']) if (d.seen[k]) out.seen[k] = true;
+    return out;
+  }
+  function encodeSave(save) { const b64 = toB64(JSON.stringify(save)); return 'SWS1-' + b64 + '-' + (hashStr(b64) % 9973).toString(36); }
+  function decodeSave(code) {
+    try {
+      const m = /^SWS1-([A-Za-z0-9+/=]+)-([0-9a-z]+)$/.exec(String(code).replace(/\s+/g, ''));
+      if (!m || (hashStr(m[1]) % 9973).toString(36) !== m[2]) return null;
+      const d = JSON.parse(fromB64(m[1]));
+      return d && d.v === 1 ? sanitizeSave(d) : null;
+    } catch (e) { return null; }
+  }
+
+  return {
+    TYPES, SPECIALS, SPECIES, SPECIES_IDS, RARITY_ORDER, HATCH_WINS, MAX_EGGS, MAX_LEVEL, EVOLVE_AT, TALENTS, MODS, MOD_IDS, BIOMES, COMING_SOON,
+    EGG_WEIGHTS, SPLICE_COST,
+    typeMult, mulberry32, hashStr, pick, dateKey, makeBug, isHybrid, bugType, bugName, hybridName, bugLook, bugSpecialId, bugStats,
+    xpToNext, addXp, canEvolve, evolve, talentPoints, learnTalent, canSplice, splice, rollRarity, makeEgg, hatch,
+    makeFighter, newBattle, resolveTurn, aiMove, winXp, winAmber, enemyFor, randomHybrid, dailyChallenge, traderOffers, encodeBug, decodeBug,
+    moveHint, sanitizeBug, sanitizeSave, encodeSave, decodeSave,
+  };
+})();
+if (typeof window !== 'undefined') window.SW = SW;
+if (typeof module !== 'undefined') module.exports = SW;
+</script>
+<script id="scene3d">
+/* ===== SWARMBORN 3D: terrarium arena + procedural bug models (three.js r128). Falls back to SVG when WebGL is missing. ===== */
+function makeG3() {
+  const webgl = (() => { try { if (!window.THREE) return false; const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+  if (!webgl) return { ok: false };
+  const T = THREE;
+  const col = (h) => new T.Color(h).convertSRGBToLinear();
+  const V = (x, y, z) => new T.Vector3(x, y, z);
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TYPE_COL = { venom: '#d872ec', armor: '#73a8e6', swarm: '#55d3a0' };
+
+  function canvasTex(w, h, draw, repeat) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding;
+    if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+    return t;
+  }
+  let _wood, _sand, _wall;
+  const woodTex = () => _wood || (_wood = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#4b2f1a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 120; i++) {
+      g.strokeStyle = `rgba(${20 + Math.random() * 40 | 0},${10 + Math.random() * 18 | 0},4,${0.18 + Math.random() * 0.35})`;
+      g.lineWidth = 1 + Math.random() * 3; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y);
+      for (let x = 0; x <= w; x += 24) g.lineTo(x, y + Math.sin(x / 70 + i) * 5);
+      g.stroke();
+    }
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(160,110,60,${Math.random() * 0.08})`; g.fillRect(0, Math.random() * h, w, 1 + Math.random() * 6); }
+  }, [3, 1.5]));
+  const sandTex = () => _sand || (_sand = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#7b6440'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 14000; i++) {
+      g.fillStyle = Math.random() < 0.55 ? `rgba(38,26,12,${Math.random() * 0.5})` : `rgba(228,196,138,${Math.random() * 0.35})`;
+      const s = 1 + Math.random() * 2.4; g.fillRect(Math.random() * w, Math.random() * h, s, s);
+    }
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(60,44,24,${0.25 + Math.random() * 0.3})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 1.5 + Math.random() * 4, Math.random() * 3, 0, 7); g.fill(); }
+  }, [3, 2]));
+  const wallTex = () => _wall || (_wall = canvasTex(256, 256, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, w * 0.7);
+    gr.addColorStop(0, '#2b2c1d'); gr.addColorStop(1, '#0c0d09'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  }));
+
+  // ---------- Bug model ----------
+  function limb(a, b, r, m) {
+    const d = new T.Vector3().subVectors(b, a), len = d.length();
+    const c = new T.Mesh(new T.CylinderGeometry(r * 0.75, r, len, 7), m);
+    c.position.copy(a).addScaledVector(d, 0.5);
+    c.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+    return c;
+  }
+  function buildBug(look, stage) {
+    const p = look.parts, root = new T.Group(), body = new T.Group(); root.add(body);
+    const m1 = new T.MeshStandardMaterial({ color: col(look.c1), roughness: p.shell ? 0.22 : 0.42, metalness: p.shell ? 0.45 : 0.12 });
+    const m2 = new T.MeshStandardMaterial({ color: col(look.c2), roughness: 0.5, metalness: 0.1 });
+    const glowBase = stage >= 2 ? 0.22 : 0;
+    m1.emissive = col(stage >= 2 ? look.c2 : '#000000'); m1.emissiveIntensity = glowBase;
+    const eyeM = new T.MeshStandardMaterial({ color: 0x050505, roughness: 0.08, metalness: 0.4 });
+    const sph = (r, m, ws = 20, hs = 14) => new T.Mesh(new T.SphereGeometry(r, ws, hs), m);
+    const H = 0.17, long = p.longLegs ? 1.38 : 1, legR = p.thin ? 0.011 : 0.015;
+    const legs = [], wings = [];
+    const add = (o) => { body.add(o); return o; };
+
+    if (p.segmented) {
+      for (let i = 0; i < 11; i++) {
+        const x = 0.26 - i * 0.062, r = 0.05 - Math.abs(i - 4) * 0.0018;
+        const s = add(sph(r, i % 2 ? m1 : m2, 14, 10)); s.scale.set(0.95, 0.62, 1.15); s.position.set(x, H * 0.62, 0);
+        if (i > 0) for (const z of [1, -1]) {
+          const lg = new T.Group(); lg.position.set(x, H * 0.62, z * 0.045);
+          lg.add(limb(V(0, 0, 0), V(0.01, 0.03, z * 0.09), 0.008, m1), limb(V(0.01, 0.03, z * 0.09), V(-0.02, -H * 0.62, z * 0.15), 0.007, m1));
+          lg.userData.phase = i * 0.7 + (z > 0 ? 0 : Math.PI); add(lg); legs.push(lg);
+        }
+      }
+      const head = add(sph(0.055, m1)); head.position.set(0.31, H * 0.66, 0); head.scale.set(1.1, 0.7, 1.1);
+    } else {
+      const w = p.wide ? 1.28 : p.thin ? 0.78 : 1;
+      const ax = 0.15, ay = 0.105, az = 0.13 * w;
+      const abd = add(sph(1, m1, 28, 18)); abd.scale.set(ax, ay, az); abd.position.set(-0.19, H + 0.02, 0);
+      const th = add(sph(1, m1)); th.scale.set(0.085, 0.075, 0.08 * (p.wide ? 1.15 : 1)); th.position.set(0.0, H + 0.005, 0);
+      const headR = p.fangs && !p.longLegs ? 0.075 : 0.064;
+      const head = add(sph(headR, m1)); head.position.set(0.12, H + 0.012, 0);
+      if (p.banded) for (const dx of [-0.09, -0.04, 0.01, 0.06]) {
+        const k = Math.sqrt(Math.max(0, 1 - (dx / ax) ** 2));
+        const ring = new T.Mesh(new T.TorusGeometry(1, 0.075, 6, 28), m2);
+        ring.scale.set(az * k * 1.01, ay * k * 1.01, 0.012); ring.rotation.y = Math.PI / 2; ring.position.set(-0.19 + dx, H + 0.02, 0); add(ring);
+      }
+      if (p.shell) { const ln = add(new T.Mesh(new T.BoxGeometry(ax * 1.9, 0.008, 0.006), m2)); ln.position.set(-0.19, H + 0.02 + ay * 0.99, 0); }
+      if (p.mark) { const mk = add(sph(1, m2)); mk.scale.set(0.05, 0.02, 0.035); mk.position.set(-0.17, H + 0.02 + ay * 0.93, 0); }
+      if (stage >= 1) for (const [dx, z] of [[-0.25, 1], [-0.25, -1], [-0.17, 1], [-0.17, -1], [-0.1, 1], [-0.1, -1]]) {
+        const c = new T.Mesh(new T.ConeGeometry(0.014, 0.05, 6), m2); c.position.set(dx, H + 0.06, z * az * 0.75); c.rotation.x = z * -0.9; add(c);
+      }
+      // legs
+      const n = p.legs || 3;
+      for (let i = 0; i < n; i++) for (const z of [1, -1]) {
+        const t = n === 1 ? 0 : i / (n - 1);
+        const hx = 0.035 - t * 0.075;
+        const fx = (0.16 - t * 0.34) * long, kx = fx * 0.45;
+        const lg = new T.Group(); lg.position.set(hx, H, z * 0.05);
+        const knee = V(kx, 0.07 * long, z * 0.15 * long), foot = V(fx, -H, z * 0.25 * long);
+        lg.add(limb(V(0, 0, 0), knee, legR, m1), limb(knee, foot, legR * 0.85, m1));
+        lg.userData.phase = i * 2.1 + (z > 0 ? 0 : Math.PI); add(lg); legs.push(lg);
+      }
+      // eyes
+      for (const z of [1, -1]) { const e = add(sph(0.017, eyeM, 10, 8)); e.position.set(0.12 + headR * 0.75, H + 0.035, z * headR * 0.55); }
+    }
+    const hx = p.segmented ? 0.31 : 0.12, hy = p.segmented ? H * 0.66 : H + 0.012;
+    if (p.antennae) for (const z of [1, -1]) {
+      add(limb(V(hx + 0.04, hy + 0.03, z * 0.02), V(hx + 0.12, hy + 0.13, z * 0.07), 0.006, m1));
+      add(limb(V(hx + 0.12, hy + 0.13, z * 0.07), V(hx + 0.2, hy + 0.17, z * 0.12), 0.005, m1));
+    }
+    if (p.pincers) for (const z of [1, -1]) {
+      add(limb(V(hx, hy, z * 0.05), V(hx + 0.11, hy + 0.01, z * 0.15), 0.02, m1));
+      add(limb(V(hx + 0.11, hy + 0.01, z * 0.15), V(hx + 0.2, hy + 0.02, z * 0.11), 0.018, m1));
+      const claw = add(sph(1, m1)); claw.scale.set(0.065, 0.032, 0.042); claw.position.set(hx + 0.25, hy + 0.02, z * 0.11);
+      const f = new T.Mesh(new T.ConeGeometry(0.014, 0.08, 6), m2); f.rotation.z = -Math.PI / 2; f.position.set(hx + 0.33, hy + 0.02, z * 0.095); add(f);
+      const f2 = f.clone(); f2.position.z = z * 0.125; f2.scale.set(0.8, 0.8, 0.8); add(f2);
+    }
+    if (p.fangs) for (const z of [1, -1]) { const c = new T.Mesh(new T.ConeGeometry(0.012, 0.055, 6), m2); c.rotation.z = Math.PI; c.position.set(hx + 0.07, hy - 0.035, z * 0.022); add(c); }
+    if (p.horn) {
+      const c = new T.Mesh(new T.ConeGeometry(0.024, 0.18, 8), m2); c.position.set(hx + 0.08, hy + 0.09, 0); c.rotation.z = -0.55; add(c);
+      const c2 = new T.Mesh(new T.ConeGeometry(0.012, 0.06, 6), m2); c2.position.set(hx + 0.12, hy + 0.16, 0); c2.rotation.z = -1.2; add(c2);
+    }
+    if (p.scythes) for (const z of [1, -1]) {
+      add(limb(V(hx - 0.02, hy, z * 0.04), V(hx + 0.07, hy + 0.12, z * 0.06), 0.017, m1));
+      add(limb(V(hx + 0.07, hy + 0.12, z * 0.06), V(hx + 0.12, hy + 0.0, z * 0.06), 0.014, m1));
+      add(limb(V(hx + 0.12, hy + 0.0, z * 0.06), V(hx + 0.05, hy + 0.05, z * 0.06), 0.008, m2));
+    }
+    if (p.tail) {
+      const pts = [[-0.34, H + 0.05, 0.05], [-0.42, H + 0.13, 0.046], [-0.45, H + 0.24, 0.043], [-0.41, H + 0.34, 0.04], [-0.32, H + 0.39, 0.037], [-0.23, H + 0.38, 0.034]];
+      for (const [x, y, r] of pts) { const s = add(sph(r, m1, 12, 10)); s.position.set(x, y, 0); }
+      const bulb = add(sph(0.04, m2)); bulb.position.set(-0.17, H + 0.35, 0);
+      const st = new T.Mesh(new T.ConeGeometry(0.016, 0.07, 6), m2); st.position.set(-0.12, H + 0.31, 0); st.rotation.z = -2.3; add(st);
+    }
+    if (p.stinger) { const c = new T.Mesh(new T.ConeGeometry(0.026, 0.09, 8), m2); c.rotation.z = Math.PI / 2; c.position.set(-0.37, H + 0.02, 0); add(c); }
+    if (p.wings) {
+      const wm = new T.MeshStandardMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.28, roughness: 0.1, metalness: 0.2, side: T.DoubleSide, depthWrite: false });
+      for (const z of [1, -1]) {
+        const pivot = new T.Group(); pivot.position.set(0.02, H + 0.08, z * 0.03);
+        const wing = new T.Mesh(new T.CircleGeometry(1, 24), wm); wing.scale.set(0.2, 0.06, 1);
+        wing.rotation.x = -Math.PI / 2; wing.position.set(-0.18, 0, z * 0.035); wing.rotation.z = z * 0.22;
+        pivot.add(wing); pivot.userData.z = z; add(pivot); wings.push(pivot);
+      }
+    }
+    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+    const sc = 1 + stage * 0.12; root.scale.setScalar(sc);
+    return { root, body, legs, wings, mats: [m1, m2], glowBase, emissiveBase: m1.emissive.clone() };
+  }
+
+  function animateIdle(b, t, speed = 1) {
+    b.body.position.y = Math.sin(t * 3.1) * 0.006;
+    for (const lg of b.legs) lg.rotation.y = Math.sin(t * 5 * speed + lg.userData.phase) * 0.12;
+    for (const w of b.wings) w.rotation.x = w.userData.z * (0.15 + Math.sin(t * 38) * 0.18);
+  }
+
+  // ---------- Particles ----------
+  function makeParticles(scene) {
+    const pool = [], geo = new T.IcosahedronGeometry(0.018, 0);
+    return {
+      burst(pos, color, n = 22, up = 0.6, spread = 1) {
+        for (let i = 0; i < n; i++) {
+          const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col(color), transparent: true, opacity: 1, blending: T.AdditiveBlending, depthWrite: false }));
+          m.position.copy(pos);
+          const a = Math.random() * Math.PI * 2;
+          m.userData = { v: V(Math.cos(a) * spread * (0.3 + Math.random()), up * (0.4 + Math.random()), Math.sin(a) * spread * (0.3 + Math.random())), life: 0.6 + Math.random() * 0.5, age: 0 };
+          scene.add(m); pool.push(m);
+        }
+      },
+      step(dt) {
+        for (let i = pool.length - 1; i >= 0; i--) {
+          const m = pool[i], u = m.userData; u.age += dt;
+          m.position.addScaledVector(u.v, dt); u.v.y -= 1.2 * dt; m.material.opacity = Math.max(0, 1 - u.age / u.life);
+          if (u.age >= u.life) { scene.remove(m); m.material.dispose(); pool.splice(i, 1); }
+        }
+      },
+      clear() { for (const m of pool) { scene.remove(m); m.material.dispose(); } pool.length = 0; },
+    };
+  }
+
+  // ---------- Terrarium arena ----------
+  const W = 3.2, D = 1.9, HT = 1.75;
+  let R = null; // arena runtime
+  let QUALITY = 'auto';
+  function applyQuality(low) {
+    if (!R) return;
+    R.low = low; R.spot.castShadow = !low; R.dust.visible = !low;
+    R.renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    if (R.host) Arena._resize();
+  }
+  function buildArena() {
+    const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+    renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      if (R) { R.running = false; cancelAnimationFrame(R.raf); if (R.ro) R.ro.disconnect(); }
+      R = null; // the next mount builds a fresh renderer
+      window.dispatchEvent(new CustomEvent('g3lost', { detail: 'arena' }));
+    });
+    const scene = new T.Scene(); scene.background = col('#0b0c08'); scene.fog = new T.Fog(0x0b0c08, 9, 20);
+    const camera = new T.PerspectiveCamera(40, 1, 0.05, 60);
+
+    scene.add(new T.HemisphereLight(0x8d9670, 0x1a1108, 0.42));
+    const fill = new T.DirectionalLight(0x9fb8ff, 0.28); fill.position.set(-4, 3, 6); scene.add(fill);
+    // wall + table
+    const wall = new T.Mesh(new T.PlaneGeometry(30, 14), new T.MeshBasicMaterial({ map: wallTex() })); wall.position.set(0, 3, -5); scene.add(wall);
+    const table = new T.Mesh(new T.BoxGeometry(10, 0.3, 6), new T.MeshStandardMaterial({ map: woodTex(), roughness: 0.62, metalness: 0.05 }));
+    table.position.set(0, -0.27, 0.6); table.receiveShadow = true; scene.add(table);
+    // terrarium base + substrate
+    const base = new T.Mesh(new T.BoxGeometry(W + 0.08, 0.12, D + 0.08), new T.MeshStandardMaterial({ color: 0x141410, roughness: 0.5 }));
+    base.position.y = -0.06; base.receiveShadow = true; scene.add(base);
+    const sand = new T.Mesh(new T.PlaneGeometry(W - 0.02, D - 0.02, 40, 24), new T.MeshStandardMaterial({ map: sandTex(), roughness: 0.95 }));
+    const pos = sand.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i);
+      const edge = Math.max(Math.abs(x) / (W / 2), Math.abs(y) / (D / 2));
+      pos.setZ(i, (Math.sin(x * 3.1) * Math.cos(y * 2.7) * 0.012) + Math.max(0, edge - 0.82) * 0.25 + (y < -0.4 ? (-y - 0.4) * 0.12 : 0));
+    }
+    sand.geometry.computeVertexNormals(); sand.rotation.x = -Math.PI / 2; sand.position.y = 0.0; sand.receiveShadow = true; scene.add(sand);
+    // arena ring
+    const ring = new T.Mesh(new T.RingGeometry(0.98, 1.02, 80), new T.MeshBasicMaterial({ color: 0xf2ab3c, transparent: true, opacity: 0.22, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.scale.set(1.25, 0.62, 1); ring.position.y = 0.006; scene.add(ring);
+    // decor
+    const rockM = new T.MeshStandardMaterial({ color: 0x6c675b, roughness: 0.9, flatShading: true });
+    for (const [x, z, s, sy] of [[-1.3, -0.65, 0.26, 0.6], [-1.05, -0.75, 0.16, 0.8], [1.25, -0.6, 0.3, 0.55], [1.42, 0.55, 0.14, 0.7], [-1.4, 0.6, 0.12, 0.7], [0.3, -0.78, 0.12, 0.6]]) {
+      const r = new T.Mesh(new T.DodecahedronGeometry(s, 0), rockM); r.scale.y = sy; r.position.set(x, s * sy * 0.5, z); r.rotation.y = x * 3; r.castShadow = r.receiveShadow = true; scene.add(r);
+    }
+    const log = new T.Mesh(new T.CylinderGeometry(0.11, 0.13, 1.3, 10), new T.MeshStandardMaterial({ color: 0x4a3221, roughness: 0.95 }));
+    log.rotation.z = Math.PI / 2; log.rotation.y = 0.25; log.position.set(-0.2, 0.09, -0.72); log.castShadow = log.receiveShadow = true; scene.add(log);
+    const leafM = new T.MeshStandardMaterial({ color: 0x3f6b2a, roughness: 0.7, side: T.DoubleSide });
+    for (const [px, pz, n] of [[-1.35, -0.4, 6], [1.3, -0.25, 7], [0.85, -0.75, 5]]) {
+      for (let i = 0; i < n; i++) {
+        const leaf = new T.Mesh(new T.ConeGeometry(0.05, 0.45 + Math.random() * 0.35, 4), leafM);
+        const a = (i / n) * Math.PI * 2;
+        leaf.position.set(px + Math.cos(a) * 0.05, 0.22, pz + Math.sin(a) * 0.05);
+        leaf.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45); leaf.castShadow = true; scene.add(leaf);
+      }
+    }
+    // glass + frame
+    const glassM = new T.MeshStandardMaterial({ color: 0xcfe6dc, transparent: true, opacity: 0.07, roughness: 0.05, metalness: 0.1, depthWrite: false, side: T.DoubleSide });
+    const panes = [[W, HT, 0, HT / 2, D / 2, 0], [W, HT, 0, HT / 2, -D / 2, 0], [D, HT, W / 2, HT / 2, 0, Math.PI / 2], [D, HT, -W / 2, HT / 2, 0, Math.PI / 2]];
+    for (const [w, h, x, y, z, ry] of panes) { const g = new T.Mesh(new T.PlaneGeometry(w, h), glassM); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); }
+    const streakM = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.05, depthWrite: false, blending: T.AdditiveBlending });
+    for (const [x, w] of [[-0.7, 0.18], [-0.35, 0.06], [1.0, 0.12]]) { const s = new T.Mesh(new T.PlaneGeometry(w, HT * 1.2), streakM); s.position.set(x, HT / 2, D / 2 + 0.002); s.rotation.z = 0.5; scene.add(s); }
+    const frameM = new T.MeshStandardMaterial({ color: 0x15140f, roughness: 0.4, metalness: 0.6 });
+    const ft = 0.045;
+    for (const [sx, sy, sz, x, y, z] of [
+      [W, ft, ft, 0, HT, D / 2], [W, ft, ft, 0, HT, -D / 2], [W, ft, ft, 0, 0.01, D / 2], [W, ft, ft, 0, 0.01, -D / 2],
+      [ft, ft, D, W / 2, HT, 0], [ft, ft, D, -W / 2, HT, 0], [ft, HT, ft, W / 2, HT / 2, D / 2], [ft, HT, ft, -W / 2, HT / 2, D / 2], [ft, HT, ft, W / 2, HT / 2, -D / 2], [ft, HT, ft, -W / 2, HT / 2, -D / 2]]) {
+      const b = new T.Mesh(new T.BoxGeometry(sx, sy, sz), frameM); b.position.set(x, y, z); b.castShadow = true; scene.add(b);
+    }
+    // lamp hood + light + visible rays
+    const hood = new T.Mesh(new T.BoxGeometry(W * 0.62, 0.12, 0.55), new T.MeshStandardMaterial({ color: 0x22231c, roughness: 0.35, metalness: 0.7 }));
+    hood.position.set(0, HT + 0.09, 0); scene.add(hood);
+    const bulb = new T.Mesh(new T.PlaneGeometry(W * 0.55, 0.32), new T.MeshBasicMaterial({ color: 0xffe2a8 }));
+    bulb.rotation.x = Math.PI / 2; bulb.position.set(0, HT + 0.025, 0); scene.add(bulb);
+    const spot = new T.SpotLight(0xffd79a, 1.9, 7, 0.78, 0.65, 1.2); spot.position.set(0, HT, 0.05); spot.target.position.set(0, 0, 0.1);
+    spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0008; spot.shadow.camera.near = 0.3; spot.shadow.camera.far = 4;
+    scene.add(spot, spot.target);
+    const rayM = new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.035, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+    const ray = new T.Mesh(new T.CylinderGeometry(W * 0.2, W * 0.36, HT, 32, 1, true), rayM); ray.scale.z = 0.5; ray.position.y = HT / 2; scene.add(ray);
+    // dust motes in the light
+    const dn = 160, dpos = new Float32Array(dn * 3);
+    for (let i = 0; i < dn; i++) { dpos[i * 3] = (Math.random() - 0.5) * W * 0.8; dpos[i * 3 + 1] = Math.random() * HT; dpos[i * 3 + 2] = (Math.random() - 0.5) * D * 0.7; }
+    const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(dpos, 3));
+    const dust = new T.Points(dg, new T.PointsMaterial({ color: 0xffe0a0, size: 0.014, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false }));
+    scene.add(dust);
+    // guard shields
+    const shields = {};
+    for (const s of ['p', 'e']) {
+      const sm = new T.Mesh(new T.SphereGeometry(0.42, 24, 16), new T.MeshBasicMaterial({ color: 0x9fd7ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }));
+      sm.scale.y = 0.75; scene.add(sm); shields[s] = sm;
+    }
+    return { renderer, scene, camera, dust, shields, spot, particles: makeParticles(scene) };
+  }
+
+  const ease = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  const FIGHT_X = 0.72, BUG_SCALE = 1.55;
+  const DUR = { lunge: 380, hit: 420, special: 640, dodge: 420, guard: 1100, heal: 500, win: 99999, die: 800 };
+
+  const Arena = {
+    ok: true,
+    mount(host, pF, eF, onReady) {
+      if (!R) R = buildArena();
+      this.unmount(true);
+      R.onReady = onReady || null; R.fpsT0 = 0; R.fpsN = 0; R.fpsDone = QUALITY !== 'auto';
+      applyQuality(QUALITY === 'low' || (QUALITY === 'auto' && R.autoLow));
+      R.host = host; host.prepend(R.renderer.domElement);
+      R.renderer.domElement.className = 'gl';
+      R.fighters = {};
+      for (const [s, f] of [['p', pF], ['e', eF]]) {
+        const b = buildBug(f.look, f.stage); b.root.scale.multiplyScalar(BUG_SCALE);
+        const dir = s === 'p' ? 1 : -1;
+        b.root.position.set(-dir * FIGHT_X, 0, 0.12); b.root.rotation.y = s === 'p' ? -0.12 : Math.PI + 0.12;
+        R.scene.add(b.root);
+        R.fighters[s] = { b, dir, home: b.root.position.clone(), baseRotY: b.root.rotation.y, anims: [], type: f.specialType || f.type, dead: false };
+      }
+      R.cam = { yaw: 0, el: 0.3, distK: 1, t0: performance.now(), intro: reduced ? 0 : 1700, dragYaw: 0, dragEl: 0 };
+      this._resize();
+      R.ro = new ResizeObserver(() => this._resize()); R.ro.observe(host);
+      const cv = R.renderer.domElement; let drag = null;
+      cv.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, yaw: R.cam.dragYaw, el: R.cam.dragEl }; cv.setPointerCapture(e.pointerId); };
+      cv.onpointermove = (e) => { if (!drag) return; R.cam.dragYaw = Math.max(-0.7, Math.min(0.7, drag.yaw - (e.clientX - drag.x) * 0.006)); R.cam.dragEl = Math.max(-0.2, Math.min(0.35, drag.el + (e.clientY - drag.y) * 0.004)); };
+      cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+      R.last = performance.now(); R.running = true;
+      const loop = (now) => { if (!R || !R.running) return; R.raf = requestAnimationFrame(loop); this._frame(now); };
+      R.raf = requestAnimationFrame(loop);
+    },
+    _resize() {
+      if (!R || !R.host) return;
+      const w = R.host.clientWidth || 1, h = R.host.clientHeight || 1;
+      R.renderer.setSize(w, h, false); R.camera.aspect = w / h; R.camera.updateProjectionMatrix();
+      const hf = Math.atan(Math.tan(T.MathUtils.degToRad(R.camera.fov / 2)) * R.camera.aspect);
+      R.fitDist = Math.max(3.0, Math.min(9, (R.camera.aspect < 1 ? 1.3 : 1.6) / Math.tan(hf)));
+    },
+    _frame(now) {
+      const dt = Math.min(0.05, (now - R.last) / 1000); R.last = now; const t = now / 1000;
+      // camera: fly in from the room, then sway; drag to orbit
+      const c = R.cam, u = c.intro ? Math.min(1, (now - c.t0) / c.intro) : 1, k = ease(u);
+      const yaw = (1 - k) * 0.85 + c.dragYaw + Math.sin(t * 0.25) * 0.035;
+      const el = (1 - k) * 0.55 + k * 0.22 + c.dragEl;
+      const dist = R.fitDist * ((1 - k) * 2.1 + k);
+      const target = V(0, (R.camera.aspect < 1 ? 0.5 : 0.36) + (1 - k) * 0.35, 0.1);
+      R.camera.position.set(target.x + Math.sin(yaw) * Math.cos(el) * dist, target.y + Math.sin(el) * dist, target.z + Math.cos(yaw) * Math.cos(el) * dist);
+      R.camera.lookAt(target);
+      // dust
+      const dp = R.dust.geometry.attributes.position;
+      for (let i = 0; i < dp.count; i++) { let y = dp.getY(i) + dt * 0.04; if (y > HT) y = 0; dp.setY(i, y); dp.setX(i, dp.getX(i) + Math.sin(t + i) * dt * 0.01); }
+      dp.needsUpdate = true;
+      // fighters
+      for (const s of ['p', 'e']) {
+        const F = R.fighters[s]; if (!F) continue;
+        const b = F.b; let ox = 0, oy = 0, oz = 0, flash = 0, rotX = 0, spin = 0;
+        F.anims = F.anims.filter((a) => now - a.t0 < a.dur);
+        for (const a of F.anims) {
+          const q = (now - a.t0) / a.dur, sn = Math.sin(Math.PI * q);
+          if (a.kind === 'lunge') ox += F.dir * 0.55 * sn;
+          else if (a.kind === 'hit') { ox -= F.dir * 0.16 * sn; flash = Math.max(flash, 1 - q); }
+          else if (a.kind === 'special') { oy += 0.28 * sn; ox += F.dir * 0.5 * Math.sin(Math.PI * Math.min(1, q * 1.4)); spin = q < 0.5 ? 0 : 0; }
+          else if (a.kind === 'dodge') oz += 0.32 * sn;
+          else if (a.kind === 'win') oy += Math.abs(Math.sin((now - a.t0) / 160)) * 0.1;
+        }
+        if (F.dead) { F.deadT = F.deadT || now; rotX = Math.min(1, (now - F.deadT) / DUR.die) * Math.PI; }
+        b.root.position.set(F.home.x + ox, F.home.y + oy + (F.dead ? Math.sin(rotX) * 0.15 + (rotX / Math.PI) * 0.3 : 0), F.home.z + oz);
+        b.root.rotation.set(rotX, F.baseRotY + spin, 0);
+        animateIdle(b, t, F.dead ? 3 : 1);
+        if (F.dead) for (const lg of b.legs) lg.rotation.y = Math.sin(t * 14 + lg.userData.phase) * 0.35;
+        const m = b.mats[0];
+        if (flash > 0) { m.emissive.setRGB(1, 0.15, 0.1); m.emissiveIntensity = flash * 0.9; }
+        else { m.emissive.copy(b.emissiveBase); m.emissiveIntensity = b.glowBase; }
+        const sh = R.shields[s], g = F.anims.find((a) => a.kind === 'guard');
+        sh.position.set(b.root.position.x, 0.28, b.root.position.z);
+        sh.material.opacity = g ? 0.22 * Math.sin(Math.PI * Math.min(1, (now - g.t0) / g.dur)) : 0;
+      }
+      R.particles.step(dt);
+      R.renderer.render(R.scene, R.camera);
+      if (R.onReady) { const f = R.onReady; R.onReady = null; f(); }
+      // Auto quality: after the intro, sample 2 s of frames and drop detail if the device struggles.
+      if (!R.fpsDone && u >= 1) {
+        if (!R.fpsT0) R.fpsT0 = now;
+        R.fpsN++;
+        if (now - R.fpsT0 > 2000) {
+          R.fpsDone = true;
+          if (R.fpsN * 1000 / (now - R.fpsT0) < 28) { R.autoLow = true; applyQuality(true); }
+        }
+      }
+    },
+    anim(side, kind) {
+      if (!R || !R.fighters || !R.fighters[side]) return;
+      const F = R.fighters[side];
+      if (kind === 'die') { F.dead = true; return; }
+      F.anims.push({ kind, t0: performance.now(), dur: DUR[kind] || 400 });
+      const at = F.b.root.position.clone().add(V(F.dir * 0.2, 0.3, 0));
+      if (kind === 'special') setTimeout(() => R && R.particles.burst(at.add(V(F.dir * 0.5, 0, 0)), TYPE_COL[F.type] || '#ffd27a', 30, 0.8, 1.1), 200);
+      if (kind === 'hit') R.particles.burst(F.b.root.position.clone().add(V(0, 0.3, 0)), '#ffcf8a', 10, 0.5, 0.7);
+      if (kind === 'heal') R.particles.burst(F.b.root.position.clone().add(V(0, 0.15, 0)), '#79d67f', 14, 1.1, 0.35);
+    },
+    screenPos(side) {
+      if (!R || !R.fighters || !R.fighters[side] || !R.host) return null;
+      const v = R.fighters[side].b.root.position.clone().add(V(0, 0.55, 0)).project(R.camera);
+      return { x: (v.x + 1) / 2 * R.host.clientWidth, y: (1 - v.y) / 2 * R.host.clientHeight };
+    },
+    unmount(keep) {
+      if (!R) return;
+      R.running = false; cancelAnimationFrame(R.raf);
+      if (R.ro) { R.ro.disconnect(); R.ro = null; }
+      if (R.fighters) for (const s in R.fighters) { const F = R.fighters[s]; R.scene.remove(F.b.root); F.b.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); } }); F.b.mats.forEach((m) => m.dispose()); }
+      R.fighters = null; R.particles.clear();
+      const cv = R.renderer.domElement; if (cv.parentNode) cv.parentNode.removeChild(cv);
+      R.host = null;
+    },
+  };
+
+  // ---------- Small turntable viewer for menus ----------
+  let VW = null;
+  const Viewer = {
+    mount(host, look, stage) {
+      if (!VW) {
+        const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+        const scene = new T.Scene();
+        scene.add(new T.HemisphereLight(0xa6ad86, 0x1a1108, 0.55));
+        const key = new T.SpotLight(0xffd79a, 1.6, 6, 0.7, 0.6, 1); key.position.set(0.4, 2.2, 1); key.castShadow = true; key.shadow.mapSize.set(512, 512); scene.add(key, key.target);
+        const rim = new T.DirectionalLight(0x9fb8ff, 0.35); rim.position.set(-2, 1, -2); scene.add(rim);
+        const disc = new T.Mesh(new T.CylinderGeometry(0.62, 0.66, 0.06, 48), new T.MeshStandardMaterial({ map: sandTex(), roughness: 0.95 }));
+        disc.position.y = -0.03; disc.receiveShadow = true; scene.add(disc);
+        const camera = new T.PerspectiveCamera(32, 1, 0.05, 20);
+        if (QUALITY === 'low') renderer.setPixelRatio(1);
+        renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (VW) VW.host = null; VW = null; window.dispatchEvent(new CustomEvent('g3lost', { detail: 'viewer' })); });
+        VW = { renderer, scene, camera, bug: null, yaw: 0.6 };
+        const cv = renderer.domElement; let drag = null;
+        cv.onpointerdown = (e) => { drag = { x: e.clientX, yaw: VW.yaw }; cv.setPointerCapture(e.pointerId); };
+        cv.onpointermove = (e) => { if (drag) VW.yaw = drag.yaw + (e.clientX - drag.x) * 0.012; };
+        cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+      }
+      if (VW.bug) { VW.scene.remove(VW.bug.root); VW.bug.mats.forEach((m) => m.dispose()); }
+      VW.bug = buildBug(look, stage); VW.bug.root.position.x = 0.04; VW.scene.add(VW.bug.root);
+      VW.host = host; host.appendChild(VW.renderer.domElement); VW.renderer.domElement.className = 'gl';
+      const w = host.clientWidth || 120, h = host.clientHeight || 120;
+      VW.renderer.setSize(w, h, false); VW.camera.aspect = w / h; VW.camera.updateProjectionMatrix();
+      if (!VW.running) {
+        VW.running = true; let last = performance.now(); const me = VW;
+        const loop = (now) => {
+          if (VW !== me || !VW.host || !document.body.contains(VW.renderer.domElement)) { me.running = false; return; }
+          requestAnimationFrame(loop);
+          const dt = (now - last) / 1000; last = now; if (!reduced) VW.yaw += dt * 0.5;
+          const d = VW.camera.aspect > 1.4 ? 1.85 : 2.5, el = 0.5;
+          VW.camera.position.set(Math.sin(VW.yaw) * Math.cos(el) * d, Math.sin(el) * d + 0.1, Math.cos(VW.yaw) * Math.cos(el) * d);
+          VW.camera.lookAt(0, 0.15, 0);
+          animateIdle(VW.bug, now / 1000);
+          VW.renderer.render(VW.scene, VW.camera);
+        };
+        requestAnimationFrame(loop);
+      }
+    },
+  };
+
+  function setQuality(q) {
+    QUALITY = q;
+    if (R) applyQuality(q === 'low');
+    if (VW) VW.renderer.setPixelRatio(q === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  }
+  return { ok: true, Arena, Viewer, setQuality };
+}
+// three.js loads async. The game starts in 2D and upgrades when (and if) it arrives.
+window.G3 = { ok: false };
+(function () {
+  const boot = () => {
+    if (window.G3.ok || !window.THREE) return;
+    try { window.G3 = makeG3(); } catch (e) { window.G3 = { ok: false }; }
+    if (window.G3.ok) window.dispatchEvent(new Event('g3ready'));
+  };
+  if (window.THREE) boot();
+  else { const tag = document.getElementById('three-lib'); if (tag) tag.addEventListener('load', boot); }
+})();
+</script>
+
+<script id="ui">
+/* ===== SWARMBORN UI ===== */
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- Settings (per device) ----------
+const SKEY = 'swarmborn.settings.v1';
+const SET = { sound: true, quality: 'auto', speed: 'normal' };
+try {
+  const d = JSON.parse(localStorage.getItem(SKEY) || '{}');
+  if (d && typeof d === 'object') {
+    if (typeof d.sound === 'boolean') SET.sound = d.sound;
+    if (['auto', 'high', 'low', '2d'].includes(d.quality)) SET.quality = d.quality;
+    if (['normal', 'fast'].includes(d.speed)) SET.speed = d.speed;
+  }
+} catch (e) { /* defaults */ }
+const saveSet = () => { try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) { /* ignore */ } };
+const T = (ms) => reduced ? 60 : SET.speed === 'fast' ? Math.round(ms * 0.5) : ms;
+const G = () => window.G3 || { ok: false };
+const use3d = () => G().ok && SET.quality !== '2d';
+const g3Quality = () => SET.quality === '2d' ? 'low' : SET.quality;
+// Stops a double tap from running the same action twice. Each wrapped action has its own lock.
+const once = (fn) => { let until = 0; return function (...a) { const n = Date.now(); if (n < until) return; until = n + 350; return fn.apply(this, a); }; };
+const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* unsupported */ } };
+
+// ---------- Sound (WebAudio synth, starts after the first interaction) ----------
+const Sfx = (() => {
+  let ctx = null;
+  const ensure = () => {
+    if (!SET.sound) return null;
+    try {
+      if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
+      if (ctx.state === 'suspended') ctx.resume();
+    } catch (e) { return null; }
+    return ctx;
+  };
+  ['pointerdown', 'keydown', 'touchend'].forEach((ev) => window.addEventListener(ev, () => ensure(), { passive: true }));
+  function tone(f0, f1, dur, type, vol, delay) {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.06, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+  }
+  function noise(dur, vol, hp) {
+    const c = ensure(); if (!c) return;
+    const buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(c.destination); src.start();
+  }
+  const FX = {
+    tap: () => tone(660, 540, 0.05, 'triangle', 0.035),
+    hit: () => { noise(0.12, 0.14, 600); tone(180, 70, 0.12, 'square', 0.05); },
+    crit: () => { noise(0.2, 0.2, 400); tone(320, 60, 0.22, 'sawtooth', 0.07); },
+    special: () => { tone(300, 900, 0.18, 'sawtooth', 0.05); tone(450, 1300, 0.22, 'triangle', 0.04, 0.05); },
+    heal: () => { tone(520, 780, 0.15, 'sine', 0.06); tone(780, 1040, 0.15, 'sine', 0.05, 0.1); },
+    guard: () => tone(220, 280, 0.22, 'triangle', 0.06),
+    miss: () => tone(900, 380, 0.14, 'sine', 0.04),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.16, 'square', 0.045, i * 0.11)),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, f * 0.97, 0.24, 'triangle', 0.06, i * 0.16)),
+    hatch: () => { noise(0.08, 0.1, 2000); [660, 880, 1320].forEach((f, i) => tone(f, f, 0.12, 'triangle', 0.05, 0.08 + i * 0.08)); },
+    level: () => [523, 784, 1047, 1568].forEach((f, i) => tone(f, f, 0.12, 'triangle', 0.05, i * 0.07)),
+  };
+  return { play(k) { try { if (SET.sound && FX[k]) FX[k](); } catch (e) { /* audio is optional */ } } };
+})();
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && !b.closest('#moves')) Sfx.play('tap'); }, true);
+
+// ---------- Bug art (procedural SVG, top-down) ----------
+let gid = 0;
+function bugSVG(look, stage = 0, flip = false) {
+  const p = look.parts, c1 = look.c1, c2 = look.c2, id = 'g' + (++gid);
+  const sc = 1 + stage * 0.07;
+  let s = '';
+  const legW = p.thin ? 2.2 : 2.8, long = p.longLegs ? 1.35 : 1;
+  const sym = (d) => `<path d="${d}"/><path d="${d}" transform="translate(100 0) scale(-1 1)"/>`;
+  if (stage >= 2) s += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${c2}" stop-opacity=".45"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="52" r="48" fill="url(#${id})"/>`;
+  // legs
+  if (p.segmented) {
+    s += `<g stroke="${c1}" stroke-width="2" stroke-linecap="round" fill="none">`;
+    for (let i = 0; i < 9; i++) { const y = 30 + i * 6.2; s += sym(`M46 ${y} L36 ${y - 3} L31 ${y + 2}`); }
+    s += `</g>`;
+  } else {
+    const L = {
+      2: [[[-20, 4], [-30, 18]], [[-20, 10], [-26, 30]]],
+      3: [[[-18, -8], [-27, -20]], [[-21, 0], [-32, 3]], [[-19, 8], [-27, 24]]],
+      4: [[[-17, -10], [-25, -24]], [[-21, -3], [-32, -8]], [[-21, 4], [-32, 11]], [[-17, 11], [-25, 27]]],
+    }[p.legs || 3];
+    s += `<g stroke="${c1}" stroke-width="${legW}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".95">`;
+    L.forEach(([k, f], i) => { const oy = 46 + (i - (L.length - 1) / 2) * 3.5; s += sym(`M46 ${oy} L${50 + k[0] * long} ${oy + k[1] * long * 0.9} L${50 + f[0] * long} ${oy + f[1] * long * 0.9}`); });
+    s += `</g>`;
+  }
+  // tail
+  if (p.tail) {
+    const pts = [[50, 82, 4.6], [53, 89, 4.2], [60, 93, 3.9], [67, 90, 3.6], [70, 83, 3.3]];
+    s += pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r * sc}" fill="${c1}" stroke="${c2}" stroke-width=".8"/>`).join('');
+    s += `<path d="M70 80 L66 71 L74 76 Z" fill="${c2}"/>`;
+  }
+  if (p.stinger) s += `<path d="M46.5 81 L50 92 L53.5 81 Z" fill="${c2}"/>`;
+  // body
+  if (p.segmented) {
+    for (let i = 0; i < 10; i++) s += `<ellipse cx="50" cy="${28 + i * 6.2}" rx="${6.2 - Math.abs(i - 4) * 0.25}" ry="3.8" fill="${i % 2 ? c1 : c2}" stroke="${c1}" stroke-width=".8"/>`;
+    s += `<circle cx="50" cy="22" r="6" fill="${c1}"/>`;
+  } else {
+    const aw = (p.wide ? 16 : p.thin ? 10.5 : 13) * sc, ah = (p.wide ? 18 : 17) * sc;
+    s += `<ellipse cx="50" cy="${64}" rx="${aw}" ry="${ah}" fill="${c1}"/>`;
+    if (p.banded) for (let i = -2; i <= 2; i++) s += `<path d="M${50 - aw * 0.92} ${64 + i * 6} Q50 ${64 + i * 6 + 4} ${50 + aw * 0.92} ${64 + i * 6}" stroke="${c2}" stroke-width="1.6" fill="none" opacity=".85"/>`;
+    if (p.shell) s += `<path d="M50 ${64 - ah} V${64 + ah}" stroke="${c2}" stroke-width="1.4" opacity=".7"/><ellipse cx="${50 - aw * 0.42}" cy="58" rx="${aw * 0.22}" ry="${ah * 0.45}" fill="#fff" opacity=".18"/>`;
+    if (p.mark) s += `<path d="M50 56 L45 63 L50 70 L55 63 Z" fill="${c2}"/>`;
+    if (!p.banded && !p.shell && !p.mark) s += `<ellipse cx="${50 - aw * 0.35}" cy="59" rx="${aw * 0.25}" ry="${ah * 0.4}" fill="#fff" opacity=".15"/>`;
+    if (stage >= 1) { for (const y of [56, 64, 72]) s += sym(`M${50 - aw + 0.5} ${y} l-4 -2 l3 4 z`).replace(/<path /g, `<path fill="${c2}" `); }
+    s += `<ellipse cx="50" cy="44" rx="${(p.wide ? 10.5 : 8.5) * sc}" ry="${7.5 * sc}" fill="${c1}" stroke="${c2}" stroke-width=".7"/>`;
+    s += `<circle cx="50" cy="31" r="${(p.fangs && !p.longLegs ? 7.5 : 6.5) * sc}" fill="${c1}"/>`;
+  }
+  const hy = p.segmented ? 22 : 31;
+  // wings over body
+  if (p.wings) s += `<g fill="#ffffff" fill-opacity=".16" stroke="#ffffff" stroke-opacity=".4" stroke-width=".8"><ellipse cx="39" cy="58" rx="8" ry="21" transform="rotate(18 39 58)"/><ellipse cx="61" cy="58" rx="8" ry="21" transform="rotate(-18 61 58)"/></g>`;
+  // head parts
+  const ap = `stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  if (p.antennae) s += `<g stroke="${c1}" stroke-width="1.6" ${ap}>${sym(`M47.5 ${hy - 5} Q42 ${hy - 16} 34 ${hy - 21}`)}</g>`;
+  if (p.pincers) s += `<g stroke="${c1}" stroke-width="3.4" ${ap}>${sym(`M45 ${hy + 1} Q33 ${hy - 3} 31 ${hy - 13}`)}</g><g fill="${c1}" stroke="${c2}" stroke-width=".8">${sym(`M31 ${hy - 13} m-5 0 a5.5 6.5 0 1 1 10 -1 l-3 -5 l-2 5 z`)}</g>`;
+  if (p.horn) s += `<path d="M50 ${hy - 4} L50 ${hy - 18} M50 ${hy - 14} L45 ${hy - 20} M50 ${hy - 14} L55 ${hy - 20}" stroke="${c2}" stroke-width="3" ${ap}/>`;
+  if (p.scythes) s += `<g stroke="${c1}" stroke-width="3.6" ${ap}>${sym(`M45 ${hy + 9} L33 ${hy + 1} L40 ${hy - 10}`)}</g><g stroke="${c2}" stroke-width="1.2" ${ap}>${sym(`M34 ${hy} L39 ${hy - 8}`)}</g>`;
+  if (p.fangs) s += `<g stroke="${c2}" stroke-width="2.2" ${ap}>${sym(`M47 ${hy - 5} q-3 -5 1 -8`)}</g>`;
+  // eyes
+  s += `<circle cx="46.6" cy="${hy - 2.5}" r="1.6" fill="${c2}"/><circle cx="53.4" cy="${hy - 2.5}" r="1.6" fill="${c2}"/>`;
+  const tr = flip ? ' transform="rotate(180 50 50)"' : '';
+  return `<svg viewBox="-2 0 104 100" aria-hidden="true"><g${tr}>${s}</g></svg>`;
+}
+const art3d = (bug, cls = '') => use3d() ? `<div class="v3d ${cls}" data-v3d="${bug.id}"></div>` : bugArt(bug);
+function mountViewers() {
+  if (!use3d()) return;
+  const el = document.querySelector('.sheet [data-v3d]') || document.querySelector('#app [data-v3d]'); if (!el) return;
+  const bug = S.bugs.find((b) => b.id === +el.dataset.v3d); if (!bug) return;
+  try { G().Viewer.mount(el, SW.bugLook(bug), bug.hy ? 0 : bug.stage); } catch (e) { el.innerHTML = bugArt(bug); }
+}
+const bugArt = (bug, flip) => `<div class="bugwrap">${bugSVG(SW.bugLook(bug), bug.hy ? 0 : bug.stage, flip)}</div>`;
+const typeChip = (t) => `<span class="type t-${t}">${SW.TYPES[t].name}</span>`;
+const bugTypes = (bug) => bug.hy ? (SW.SPECIES[bug.hy.a].type === SW.SPECIES[bug.hy.b].type ? typeChip(SW.SPECIES[bug.hy.a].type) : typeChip(SW.SPECIES[bug.hy.a].type) + ' ' + typeChip(SW.SPECIES[bug.hy.b].type)) : typeChip(SW.bugType(bug));
+
+// ---------- State ----------
+const KEY = 'swarmborn.save.v1';
+const fresh = () => SW.sanitizeSave({});
+let S = fresh();
+const readKey = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+function load() {
+  // Try the main save, then the backup. Use the first one that loads without losing bugs,
+  // otherwise whichever keeps the most. The backup is only refreshed from a lossless load.
+  let best = null;
+  for (const raw of [readKey(KEY), readKey(KEY + '.bak')]) {
+    if (!raw) continue;
+    try {
+      const d = JSON.parse(raw);
+      if (!d || d.v !== 1) continue;
+      const clean = SW.sanitizeSave(d), lossless = clean.bugs.length === (Array.isArray(d.bugs) ? d.bugs.length : 0);
+      if (lossless) { best = { clean, lossless }; break; }
+      if (!best || clean.bugs.length > best.clean.bugs.length) best = { clean, lossless };
+    } catch (e) { /* corrupt: try the next copy */ }
+  }
+  if (!best) return;
+  S = best.clean;
+  if (best.lossless && S.bugs.length) { try { localStorage.setItem(KEY + '.bak', JSON.stringify(S)); } catch (e) { /* ignore */ } }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: keep playing */ } }
+const activeBug = () => S.bugs.find((b) => b.id === S.active) || S.bugs[0];
+function addBug(bug) {
+  bug.id = S.nextId++; S.bugs.push(bug); markDex(bug);
+  if (!S.active) S.active = bug.id;
+  return bug;
+}
+function markDex(bug) {
+  if (bug.hy) { const n = SW.hybridName(bug.hy.a, bug.hy.b); if (!S.hybrids.includes(n)) S.hybrids.push(n); return; }
+  const d = S.dex[bug.sp] || [0, 0, 0]; d[bug.stage] = 1; S.dex[bug.sp] = d;
+}
+
+// ---------- Shell / nav ----------
+let tab = 'arena', sub = null; // sub: {view:'bug', id} | {view:'story'}
+const app = $('#app');
+const TABS = ['arena', 'bugs', 'lab', 'eggs', 'trade'];
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 2400); }
+// Routes live in the hash (#bugs, #bug-12, #story) so the browser and phone Back button work.
+const routeOf = () => sub && sub.view === 'bug' ? 'bug-' + sub.id : sub && sub.view === 'story' ? 'story' : tab;
+function go(t, s = null, replace = false) {
+  tab = t; sub = s; render(); app.scrollTop = 0;
+  const r = routeOf();
+  try {
+    if (!S.onboarded || location.hash.slice(1) === r) return;
+    if (replace) location.replace('#' + r); else location.hash = r;
+  } catch (e) { /* hash not available */ }
+}
+function applyHash() {
+  const h = location.hash.slice(1); let m;
+  if (TABS.includes(h)) { tab = h; sub = null; }
+  else if (h === 'story') { tab = 'arena'; sub = { view: 'story' }; }
+  else if ((m = /^bug-(\d+)$/.exec(h)) && S.bugs.some((b) => b.id === +m[1])) { tab = 'bugs'; sub = { view: 'bug', id: +m[1] }; }
+  else return false;
+  return true;
+}
+window.addEventListener('hashchange', () => {
+  if (!S.onboarded) return;
+  const before = routeOf();
+  if (applyHash() && routeOf() !== before) { closeSheet(); render(); app.scrollTop = 0; }
+});
+const setTab = (t) => go(t);
+document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));
+$('#setBtn').addEventListener('click', () => openSettings());
+
+function render() {
+  const fkey = focusKey(document.activeElement);
+  renderInner();
+  restoreFocus(fkey);
+}
+function renderInner() {
+  const onb = !S.onboarded;
+  $('#topbar').hidden = onb; $('#tabs').hidden = onb;
+  $('#amberVal').textContent = S.amber;
+  document.querySelectorAll('nav.tabs button').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  const ready = S.eggs.filter((e) => e.left <= 0).length;
+  $('#eggDot').hidden = !ready; $('#eggDot').textContent = ready;
+  if (onb) return renderOnboard();
+  if (sub && sub.view === 'bug') renderBugDetail(sub.id);
+  else if (sub && sub.view === 'story') renderStory();
+  else ({ arena: renderArena, bugs: renderBugs, lab: renderLab, eggs: renderEggs, trade: renderTrade })[tab]();
+  mountViewers();
+}
+
+// ---------- Onboarding ----------
+let starterPick = 'scorpion';
+function renderOnboard() {
+  const starters = ['scorpion', 'spider', 'beetle'];
+  app.innerHTML = `<div class="onb">
+    <div class="stack"><span class="label">Insect arena</span><h1>SWARM<b>BORN</b></h1>
+    <p class="muted">Raise bugs, evolve them, splice hybrids in the lab and fight in the arena. Fights take under a minute.</p></div>
+    <div class="stack"><label class="label" for="pname">Your keeper name</label><input type="text" id="pname" maxlength="16" placeholder="Keeper" value="${esc(S.player)}"></div>
+    <div class="stack"><span class="label">Choose your first bug</span>
+      <div class="starters">${starters.map((sp) => { const b = SW.makeBug(sp); return `<button class="starter" data-sp="${sp}" aria-pressed="${sp === starterPick}">${bugArt(b)}<b>${SW.SPECIES[sp].names[0]}</b>${typeChip(SW.SPECIES[sp].type)}</button>`; }).join('')}</div>
+      <p class="small muted" id="starterInfo"></p>
+    </div>
+    <div class="card small"><span class="label">Type rule</span><p style="margin-top:6px">${typeChip('venom')} beats ${typeChip('swarm')} · ${typeChip('swarm')} beats ${typeChip('armor')} · ${typeChip('armor')} beats ${typeChip('venom')}. Super-effective hits deal 1.2× and resisted hits 0.85×.</p></div>
+    <button class="btn primary block" id="startBtn">Start tutorial fight</button>
+  </div>`;
+  const info = () => { const sp = SW.SPECIES[starterPick]; $('#starterInfo').textContent = `${sp.names[0]}: special move ${SW.SPECIALS[sp.special].name}. ${SW.SPECIALS[sp.special].desc}`; };
+  info();
+  app.querySelectorAll('.starter').forEach((b) => b.addEventListener('click', () => { starterPick = b.dataset.sp; app.querySelectorAll('.starter').forEach((x) => x.setAttribute('aria-pressed', x === b)); info(); }));
+  $('#startBtn').addEventListener('click', () => {
+    S.player = ($('#pname').value || 'Keeper').trim().slice(0, 16) || 'Keeper';
+    S.bugs = []; S.active = null; addBug(SW.makeBug(starterPick)); S.onboarded = true; save();
+    const enemy = SW.makeBug('ant', 1, 0);
+    startBattle({ title: 'Tutorial', enemy, mods: [], tutorial: true, eOpts: { hpScale: 0.75, atkScale: 0.7 }, reward: { xp: 20, amber: 20, egg: 'common' } });
+  });
+}
+
+// ---------- Arena hub ----------
+function renderArena() {
+  const bug = activeBug();
+  const daily = SW.dailyChallenge(SW.dateKey(), bug.level);
+  const dailyDone = S.daily === daily.key;
+  const bi = Math.min(S.story.b, SW.BIOMES.length - 1);
+  const storyTxt = S.story.done ? 'Campaign cleared. Replay any fight.' : `${SW.BIOMES[bi].name} · fight ${S.story.f + 1} of 5`;
+  app.innerHTML = `
+  <section class="mode-hero">
+    <div class="stack" style="gap:6px;min-width:0">
+      <span class="label">Active bug</span>
+      <h2>${esc(SW.bugName(bug))}</h2>
+      <div class="row wrap" style="gap:6px">${bugTypes(bug)}<span class="small muted num">Lv ${bug.level}</span></div>
+      <div class="bar" style="margin-top:4px"><i style="width:${bug.level >= SW.MAX_LEVEL ? 100 : Math.round(bug.xp / SW.xpToNext(bug.level) * 100)}%"></i></div>
+      <button class="btn primary" id="quickBtn" style="margin-top:6px">Quick fight</button>
+    </div>
+    ${art3d(bug)}
+  </section>
+  <div class="mode-list">
+    <button class="mode" id="storyBtn"><span class="label">Story</span><h3>Campaign</h3><span class="small">${storyTxt}</span></button>
+    <button class="mode ${dailyDone ? 'done' : ''}" id="dailyBtn"><span class="label">Daily · ${daily.key.slice(5)}</span><h3>Challenge</h3><span class="small">${dailyDone ? 'Done today. Back tomorrow.' : `${SW.MODS[daily.mod].name} vs a hybrid. Prize: rare+ egg.`}</span></button>
+    <button class="mode" id="vsBtn"><span class="label">Multiplayer</span><h3>Local VS</h3><span class="small">Two keepers, one phone. Pass and play.</span></button>
+    <button class="mode" id="chaosBtn"><span class="label">Experimental</span><h3>Chaos</h3><span class="small">Random hybrids, three arena modifiers at once.</span></button>
+  </div>
+  <div class="card small stack"><span class="label">Type rule</span><div class="typechart">${typeChip('venom')} › ${typeChip('swarm')} › ${typeChip('armor')} › ${typeChip('venom')}</div><p class="muted" style="text-align:center">Each type deals 1.2× to the next one in the loop.</p></div>`;
+  $('#quickBtn').onclick = quickFight;
+  $('#storyBtn').onclick = () => go('arena', { view: 'story' });
+  $('#dailyBtn').onclick = () => {
+    if (dailyDone) return toast('Daily challenge already cleared today.');
+    startBattle({ title: 'Daily Challenge', enemy: daily.enemy, mods: [daily.mod], reward: { xp: SW.winXp(daily.enemy.level), amber: 60, eggW: 'daily' }, onWin: () => { S.daily = daily.key; } });
+  };
+  $('#vsBtn').onclick = openVsSetup;
+  $('#chaosBtn').onclick = startChaos;
+}
+function startChaos() {
+  const rng = Math.random; const mods = []; while (mods.length < 3) { const m = SW.pick(SW.MOD_IDS, rng); if (!mods.includes(m)) mods.push(m); }
+  const me = SW.randomHybrid(rng, 8), foe = SW.randomHybrid(rng, 8);
+  startBattle({ title: 'Chaos', player: me, enemy: foe, mods, chaos: true, reward: { amber: 30 } });
+}
+function quickFight() {
+  const bug = activeBug(); const rng = Math.random;
+  const lv = Math.max(1, Math.min(SW.MAX_LEVEL, bug.level + Math.floor(rng() * 3) - 1));
+  const enemy = SW.enemyFor(SW.pick(SW.SPECIES_IDS, rng), lv);
+  const mods = rng() < 0.5 ? [SW.pick(SW.MOD_IDS, rng)] : [];
+  startBattle({ title: 'Quick Fight', enemy, mods, reward: { xp: SW.winXp(lv), amber: SW.winAmber(lv), eggW: 'quick', eggChance: 0.45 } });
+}
+
+// ---------- Story ----------
+function renderStory() {
+  const prog = S.story;
+  app.innerHTML = `<div class="row between"><button class="btn sm" id="back">‹ Arena</button><span class="label">Story campaign</span></div>
+  <div class="biomes">${SW.BIOMES.map((b, i) => {
+    const unlocked = S.story.done || i <= prog.b; const cleared = S.story.done || i < prog.b;
+    const steps = [0, 1, 2, 3, 4].map((f) => `<i class="${f === 4 ? 'boss ' : ''}${cleared || (i === prog.b && f < prog.f) ? 'on' : ''}"></i>`).join('');
+    return `<div class="card biome ${unlocked ? '' : 'locked-tile'}"><div style="min-width:0"><h3>${b.name}</h3><p class="small muted">${b.blurb}</p><p class="small" style="margin-top:4px">Boss: ${b.boss.name} · Lv ${b.boss.lv}</p><div class="steps">${steps}</div></div>
+      ${unlocked ? `<button class="btn ${cleared ? '' : 'primary'} sm" data-b="${i}">${cleared ? 'Replay' : 'Fight'}</button>` : '<span class="small muted">Locked</span>'}</div>`;
+  }).join('')}
+  ${SW.COMING_SOON.map((c) => `<div class="card biome locked-tile"><div><h3>${c.name}</h3><p class="small muted">${c.blurb}</p></div><span class="tag">Soon</span></div>`).join('')}</div>`;
+  $('#back').onclick = () => go('arena');
+  app.querySelectorAll('[data-b]').forEach((btn) => btn.onclick = () => {
+    const i = +btn.dataset.b, b = SW.BIOMES[i];
+    const cleared = S.story.done || i < prog.b;
+    const f = cleared ? Math.floor(Math.random() * 5) : prog.f;
+    const isBoss = f === 4; const spec = isBoss ? b.boss : b.fights[f];
+    const enemy = SW.enemyFor(spec.sp, spec.lv, spec.stage);
+    const mod = SW.pick(b.mods, Math.random);
+    startBattle({
+      title: `${b.name} · ${isBoss ? 'Boss' : 'Fight ' + (f + 1)}`, enemy, enemyName: isBoss ? b.boss.name : null, mods: [mod],
+      eOpts: isBoss ? { hpScale: 1.3 } : {},
+      reward: { xp: SW.winXp(spec.lv) + (isBoss ? 20 : 0), amber: SW.winAmber(spec.lv) + (isBoss ? 40 : 0), eggW: isBoss ? 'boss' : 'story', eggChance: isBoss && !cleared ? 1 : 0.5 },
+      onWin: () => {
+        if (cleared) return;
+        S.story.f++;
+        if (S.story.f > 4) { S.story.f = 0; S.story.b++; if (S.story.b >= SW.BIOMES.length) { S.story.done = true; S.story.b = SW.BIOMES.length - 1; } }
+      },
+      back: 'story',
+    });
+  });
+}
+
+// ---------- Bugs ----------
+function renderBugs() {
+  const sorted = S.bugs.slice().sort((a, b) => (b.id === S.active) - (a.id === S.active) || b.level - a.level);
+  app.innerHTML = `<div class="row between"><h2>Your bugs</h2><span class="small muted num">${S.bugs.length} owned</span></div>
+  <div class="buglist">${sorted.map((b) => {
+    const flags = [b.id === S.active ? 'Active' : '', SW.canEvolve(b) ? 'Can evolve' : '', SW.talentPoints(b) > 0 ? `${SW.talentPoints(b)} talent pt` : ''].filter(Boolean).join(' · ');
+    return `<button class="bugrow ${b.id === S.active ? 'active' : ''}" data-id="${b.id}">${bugArt(b)}<div style="min-width:0"><h3>${esc(SW.bugName(b))}</h3><div class="row wrap" style="gap:6px;margin-top:2px">${bugTypes(b)}${b.hy ? '<span class="tag">Hybrid</span>' : ''}</div>${flags ? `<div class="tag" style="margin-top:4px">${flags}</div>` : ''}</div><span class="num" style="font-family:var(--font-display)">Lv ${b.level}</span></button>`;
+  }).join('')}</div>`;
+  app.querySelectorAll('.bugrow').forEach((r) => r.onclick = () => go('bugs', { view: 'bug', id: +r.dataset.id }));
+}
+function renderBugDetail(id) {
+  const bug = S.bugs.find((b) => b.id === id); if (!bug) { sub = null; tab = 'bugs'; return renderBugs(); }
+  const st = SW.bugStats(bug), spec = SW.SPECIALS[SW.bugSpecialId(bug)];
+  const pts = SW.talentPoints(bug);
+  const evoRow = bug.hy
+    ? `<div class="card small"><span class="label">Hybrid</span><p style="margin-top:6px">Spliced from ${SW.SPECIES[bug.hy.a].names[0]} (body, ${SW.SPECIES[bug.hy.a].type}) and ${SW.SPECIES[bug.hy.b].names[0]} (special, ${SW.SPECIES[bug.hy.b].type}). Hybrids don't evolve, they start 25% stronger instead.</p></div>`
+    : `<div class="card stack"><span class="label">Evolution</span><div class="evo">${[0, 1, 2].map((s) => `${s ? '<span class="arrow">›</span>' : ''}<div class="${s > bug.stage ? 'locked' : ''}">${bugArt({ ...bug, stage: s })}<span>${SW.SPECIES[bug.sp].names[s]}${s ? `<br>Lv ${SW.EVOLVE_AT[s - 1]}` : ''}</span></div>`).join('')}</div>
+      ${SW.canEvolve(bug) ? `<button class="btn primary block" id="evoBtn">Evolve into ${SW.SPECIES[bug.sp].names[bug.stage + 1]}</button>` : ''}</div>`;
+  app.innerHTML = `<div class="row between"><button class="btn sm" id="back">‹ Bugs</button>${bug.id === S.active ? '<span class="tag">Active</span>' : '<button class="btn sm primary" id="setActive">Make active</button>'}</div>
+  <div class="detail-hero">${art3d(bug)}<h2>${esc(SW.bugName(bug))}</h2><div class="row wrap" style="gap:6px;justify-content:center">${bugTypes(bug)}<span class="small muted num">Lv ${bug.level}${bug.level < SW.MAX_LEVEL ? ` · ${bug.xp}/${SW.xpToNext(bug.level)} XP` : ' · Max'}</span></div></div>
+  <div class="stats num"><div><b>${st.hp}</b><span class="label">HP</span></div><div><b>${Math.round(st.atk)}</b><span class="label">Atk</span></div><div><b>${Math.round(st.def)}</b><span class="label">Def</span></div><div><b>${st.spd}</b><span class="label">Spd</span></div></div>
+  <div class="card small"><span class="label">Special · recharge ${st.cdMax} turns</span><p style="margin-top:4px"><b>${spec.name}.</b> ${spec.desc}</p></div>
+  ${evoRow}
+  <div class="card stack"><div class="row between"><span class="label">Talent tree</span><span class="small ${pts ? 'tag' : 'muted'} num">${pts} point${pts === 1 ? '' : 's'}</span></div>
+    <div class="talents">${Object.entries(SW.TALENTS).map(([k, t]) => `<div class="tcol"><span class="label" style="text-align:center">${t.name}</span>${t.nodes.map((n, i) => {
+      const on = bug.talents[k] > i, can = !on && bug.talents[k] === i && pts > 0;
+      return `<button class="tnode ${on ? 'on' : can ? 'can' : ''}" ${can ? `data-t="${k}"` : 'disabled'}>${n}</button>`;
+    }).join('')}</div>`).join('')}</div>
+    <p class="small muted">Earn 1 point per level. Each branch unlocks top to bottom.</p></div>`;
+  $('#back').onclick = () => go('bugs');
+  const sa = $('#setActive'); if (sa) sa.onclick = once(() => { S.active = bug.id; save(); toast(`${SW.bugName(bug)} is now active.`); render(); });
+  const eb = $('#evoBtn'); if (eb) eb.onclick = once(() => {
+    const old = SW.bugName(bug); if (!SW.evolve(bug)) return; markDex(bug); save(); render();
+    Sfx.play('level'); buzz(40);
+    celebrate(bug, 'Evolution complete', `${esc(old)} evolved into ${esc(SW.bugName(bug))}. Stats up by about 20%.`);
+  });
+  app.querySelectorAll('[data-t]').forEach((b) => b.onclick = once(() => { if (SW.learnTalent(bug, b.dataset.t)) { save(); render(); } }));
+}
+
+// ---------- Lab ----------
+let labA = null, labB = null, labResult = null;
+function renderLab() {
+  const A = S.bugs.find((b) => b.id === labA), B = S.bugs.find((b) => b.id === labB);
+  const slot = (bug, label) => bug ? `<div class="slot filled">${bugArt(bug)}<b class="small">${esc(SW.bugName(bug))}</b><span class="small muted">${label}</span></div>` : `<div class="slot"><span class="plus">+</span><span class="small muted">${label}</span></div>`;
+  let preview = '';
+  if (A && B) {
+    const h = SW.splice(A, B); const st = SW.bugStats(h);
+    preview = `<div class="card result">${bugArt(h)}<h3>${SW.bugName(h)}</h3><div class="row wrap" style="gap:6px;justify-content:center">${bugTypes(h)}</div><p class="small muted">Lv 1 · HP ${st.hp} · Atk ${Math.round(st.atk)} · Def ${Math.round(st.def)} · Spd ${st.spd}</p><p class="small">Special: ${SW.SPECIALS[SW.bugSpecialId(h)].name}</p></div>`;
+  }
+  const can = SW.canSplice(A, B), cost = SW.SPLICE_COST;
+  app.innerHTML = `${coach('lab')}<div class="stack"><h2>Genetic lab</h2><p class="small muted">Splice two bugs (Lv 3+) into a cross-species hybrid. The first bug gives the body and type, the second gives its special move. Parents stay in your roster.</p></div>
+  <div class="slots">${slot(A, 'Body')}<span class="plus">×</span>${slot(B, 'Special')}</div>
+  ${preview}
+  <button class="btn primary block" id="spliceBtn" ${can && S.amber >= cost ? '' : 'disabled'}>Splice · ${cost} amber</button>
+  ${labResult ? `<p class="small" style="text-align:center">Last splice: <b>${esc(labResult)}</b> joined your bugs.</p>` : ''}
+  <div class="stack"><span class="label">Tap to fill Body, then Special</span>
+  <div class="picker">${S.bugs.map((b) => `<button class="pick" data-id="${b.id}" aria-pressed="${b.id === labA || b.id === labB}" ${b.level < 3 ? 'disabled' : ''}>${bugArt(b)}<span>${esc(SW.bugName(b)).slice(0, 12)}</span><span class="muted num">Lv ${b.level}</span></button>`).join('')}</div>
+  ${S.bugs.every((b) => b.level < 3) ? '<p class="small muted">None of your bugs are Lv 3 yet. Win a few quick fights first.</p>' : ''}</div>`;
+  app.querySelectorAll('.pick').forEach((p) => p.onclick = () => {
+    const id = +p.dataset.id;
+    if (id === labA) labA = null; else if (id === labB) labB = null; else if (!labA) labA = id; else if (!labB) labB = id; else { labA = labB; labB = id; }
+    labResult = null; render();
+  });
+  $('#spliceBtn').onclick = once(() => {
+    if (!SW.canSplice(A, B) || S.amber < cost) return;
+    S.amber -= cost; const h = addBug(SW.splice(A, B)); labResult = SW.bugName(h); labA = labB = null; save(); render();
+    Sfx.play('hatch'); buzz(30);
+    celebrate(h, 'New hybrid', `${esc(labResult)} joined your bugs. It starts at Lv 1 with 25% stronger base stats.`);
+  });
+  bindCoach('lab');
+}
+
+// ---------- Eggs ----------
+function renderEggs() {
+  const slots = [];
+  for (let i = 0; i < SW.MAX_EGGS; i++) {
+    const e = S.eggs[i];
+    if (!e) { slots.push(`<div class="egg empty"><div class="shape" style="border:1px dashed var(--line)"></div>Empty</div>`); continue; }
+    const ready = e.left <= 0;
+    slots.push(`<button class="egg ${ready ? 'ready' : ''}" data-i="${i}" ${ready ? '' : 'disabled'}><div class="shape r-${e.rarity}"></div><b style="text-transform:capitalize">${e.rarity}</b><span class="${ready ? 'tag' : 'muted'}">${ready ? 'Tap to hatch' : `${e.left} win${e.left === 1 ? '' : 's'}`}</span></button>`);
+  }
+  const ownedSpecies = SW.SPECIES_IDS.filter((id) => S.dex[id]).length;
+  app.innerHTML = `${coach('eggs')}<div class="stack"><h2>Incubator</h2><p class="small muted">Wins drop eggs. Every win warms all eggs by one step. Common 2 wins, Rare 3, Epic 5.</p></div>
+  <div class="eggs">${slots.join('')}</div>
+  <div class="row between"><h2>Bug-dex</h2><span class="small muted num">${ownedSpecies}/${SW.SPECIES_IDS.length} species</span></div>
+  <div class="dex">${SW.SPECIES_IDS.map((id) => {
+    const d = S.dex[id] || [0, 0, 0], seen = d.some(Boolean), top = d[2] ? 2 : d[1] ? 1 : 0, sp = SW.SPECIES[id];
+    return `<div class="dexcell ${seen ? '' : 'unseen'}">${bugArt(SW.makeBug(id, 1, top))}<b>${seen ? sp.names[top] : '???'}</b><span class="type t-${sp.type}" style="font-size:.6rem">${sp.rarity}</span><div class="pips">${d.map((x) => `<i class="${x ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  }).join('')}</div>
+  <div class="card stack"><span class="label">Hybrids discovered · ${S.hybrids.length}</span><p class="small">${S.hybrids.length ? S.hybrids.map(esc).join(', ') : '<span class="muted">Splice bugs in the Lab to discover hybrids.</span>'}</p></div>`;
+  app.querySelectorAll('.egg[data-i]').forEach((b) => b.onclick = once(() => {
+    const i = +b.dataset.i; const e = S.eggs[i]; if (!e || e.left > 0) return;
+    S.eggs.splice(i, 1); const bug = addBug(SW.hatch(e, Math.random)); save(); render();
+    Sfx.play('hatch'); buzz(30);
+    const sp = SW.SPECIALS[SW.bugSpecialId(bug)];
+    celebrate(bug, `${e.rarity} egg hatched`, `${esc(sp.name)}: ${esc(sp.desc)}`);
+  }));
+  bindCoach('eggs');
+}
+function giveEgg(rarity) {
+  if (S.eggs.length >= SW.MAX_EGGS) { S.amber += 20; return `Incubator full: ${rarity} egg sold for 20 amber.`; }
+  S.eggs.push(SW.makeEgg(rarity)); return `Found ${rarity === 'epic' ? 'an' : 'a'} ${rarity} egg!`;
+}
+
+// ---------- Trade ----------
+let tradeMode = null; // {offer} picking a bug to give
+function renderTrade() {
+  const seed = Math.floor(S.wins / 3);
+  const offers = SW.traderOffers(seed);
+  const nextIn = 3 - (S.wins % 3);
+  app.innerHTML = `${coach('trade')}<div class="stack"><h2>Trader</h2><p class="small muted">New offers every 3 wins · next refresh in ${nextIn} win${nextIn === 1 ? '' : 's'}.</p></div>
+  <div class="stack">${offers.map((o) => {
+    const done = S.tradeDone.includes(o.id);
+    return `<div class="card offer"><div style="min-width:0">${o.kind === 'swap' ? `<div class="row">${`<div style="width:44px;height:44px">${bugArt(SW.makeBug(o.get.sp, o.get.level, o.get.level >= 5 ? 1 : 0))}</div>`}<p>${o.text}</p></div>` : `<p>${o.text}</p>`}</div>
+      <button class="btn sm ${done ? '' : 'primary'}" data-o="${o.id}" ${done ? 'disabled' : ''}>${done ? 'Done' : 'Trade'}</button></div>`;
+  }).join('')}</div>
+  <div class="card stack"><span class="label">Trade with a friend</span>
+    <p class="small muted">Send a bug as a code. It leaves your roster when you make the code. Your friend pastes it under Receive.</p>
+    <div class="grid2"><button class="btn" id="sendBtn">Send a bug</button><button class="btn" id="recvBtn">Receive</button></div>
+  </div>`;
+  bindCoach('trade');
+  app.querySelectorAll('[data-o]').forEach((b) => b.onclick = once(() => {
+    const o = offers.find((x) => x.id === b.dataset.o);
+    if (!o || S.tradeDone.includes(o.id)) return;
+    if (o.kind === 'amberForEgg') {
+      if (S.amber < o.give.amber) return toast(`You need ${o.give.amber} amber.`);
+      if (S.eggs.length >= SW.MAX_EGGS) return toast('Incubator is full. Hatch an egg first.');
+      S.amber -= o.give.amber; S.tradeDone.push(o.id); toast(giveEgg(o.get.egg)); save(); return render();
+    }
+    const elig = S.bugs.filter((x) => o.kind === 'bugForEgg' ? (!x.hy && SW.SPECIES[x.sp].rarity === o.give.rarity) : (SW.bugType(x) === o.give.type && x.level >= o.give.minLevel));
+    pickBugSheet(elig, o.text, (bug) => {
+      if (o.kind === 'bugForEgg' && S.eggs.length >= SW.MAX_EGGS) return toast('Incubator is full. Hatch an egg first.');
+      removeBug(bug.id); S.tradeDone.push(o.id);
+      if (o.kind === 'bugForEgg') toast(giveEgg(o.get.egg));
+      else { const nb = addBug(SW.enemyFor(o.get.sp, o.get.level, o.get.level >= 5 ? 1 : 0)); nb.talents = { power: 0, shell: 0, speed: 0 }; toast(`${SW.bugName(nb)} joined your bugs.`); }
+      save(); render();
+    });
+  }));
+  $('#sendBtn').onclick = () => pickBugSheet(S.bugs, 'Send to a friend', (bug) => {
+    const nonce = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+    const code = SW.encodeBug(bug, nonce);
+    const name = SW.bugName(bug);
+    removeBug(bug.id); S.codes.push(nonce); save(); render();
+    showSheet(`<span class="label">Code for ${esc(name)}</span><textarea id="codeOut" readonly>${code}</textarea><button class="btn primary block" id="copyCode">Copy code</button><p class="small muted">${esc(name)} has left your roster. Send this code to your friend.</p><button class="btn block" data-close>Done</button>`);
+    $('#copyCode').onclick = () => copyText(code, $('#codeOut'));
+  }, { confirmText: (b) => `Send ${SW.bugName(b)}? It leaves your roster.` });
+  $('#recvBtn').onclick = () => {
+    showSheet(`<span class="label">Paste a friend's code</span><textarea id="codeIn" placeholder="SWB1-…"></textarea><p class="small" id="codeMsg"></p><button class="btn primary block" id="importBtn">Receive bug</button><button class="btn block" data-close>Cancel</button>`);
+    $('#importBtn').onclick = once(() => {
+      const r = SW.decodeBug($('#codeIn').value);
+      if (!r) return ($('#codeMsg').textContent = 'That code is not valid. Check it was copied in full.');
+      if (S.codes.includes(r.nonce)) return ($('#codeMsg').textContent = 'This code has already been used on this device.');
+      S.codes.push(r.nonce); const bug = addBug(r.bug); save(); closeSheet(); render();
+      celebrate(bug, 'Trade received', `${esc(SW.bugName(bug))} joined your bugs.`);
+    });
+  };
+}
+function removeBug(id) {
+  S.bugs = S.bugs.filter((b) => b.id !== id);
+  if (S.active === id) S.active = S.bugs[0] ? S.bugs[0].id : null;
+  if (labA === id) labA = null; if (labB === id) labB = null;
+}
+function pickBugSheet(list, title, onPick, opts = {}) {
+  if (S.bugs.length <= 1) return toast('Keep at least one bug.');
+  if (!list.length) return toast('None of your bugs fit this trade.');
+  showSheet(`<span class="label">${esc(title)}</span><p class="small muted">Choose a bug to give.</p><div class="picker">${list.map((b) => `<button class="pick" data-id="${b.id}">${bugArt(b)}<span>${esc(SW.bugName(b)).slice(0, 12)}</span><span class="muted num">Lv ${b.level}</span></button>`).join('')}</div><div id="confirmArea"></div><button class="btn block" data-close>Cancel</button>`);
+  document.querySelectorAll('.sheet .pick').forEach((p) => p.onclick = () => {
+    const bug = S.bugs.find((b) => b.id === +p.dataset.id);
+    document.querySelectorAll('.sheet .pick').forEach((x) => x.setAttribute('aria-pressed', x === p));
+    $('#confirmArea').innerHTML = `<button class="btn primary block" id="confirmPick">${esc(opts.confirmText ? opts.confirmText(bug) : `Give ${SW.bugName(bug)}`)}</button>`;
+    $('#confirmPick').onclick = once(() => { if (!S.bugs.some((b) => b.id === bug.id)) return closeSheet(); closeSheet(); onPick(bug); });
+  });
+}
+function showSheet(html, label = 'Dialog') {
+  const prev = document.activeElement;
+  $('#sheetRoot').innerHTML = `<div class="sheet-backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</div></div>`;
+  const bd = $('#sheetRoot .sheet-backdrop');
+  bd.addEventListener('click', (e) => { if (e.target === bd || e.target.closest('[data-close]')) closeSheet(); });
+  closeSheet.prev = prev;
+  mountViewers();
+  if (isKbd()) Nav.focusFirst();
+}
+function closeSheet() {
+  if (!$('#sheetRoot').innerHTML) return;
+  $('#sheetRoot').innerHTML = '';
+  mountViewers();
+  if (isKbd()) { const p = closeSheet.prev; if (p && document.body.contains(p)) p.focus(); else Nav.focusFirst(); }
+}
+function celebrate(bug, label, text) {
+  showSheet(`<div class="result">${art3d(bug, 'celebrate')}<span class="label">${esc(label)}</span><h2>${esc(SW.bugName(bug))}</h2><div class="row wrap" style="gap:6px;justify-content:center">${bugTypes(bug)}<span class="small muted num">Lv ${bug.level}</span></div><p class="small muted" style="text-align:center">${text}</p></div><button class="btn primary block" data-close>Nice</button>`, label);
+}
+function copyText(text, ta) {
+  const fallback = () => { if (ta) { ta.focus(); ta.select(); } toast('Select the code and copy it'); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast('Copied'), fallback); else fallback(); } catch (e) { fallback(); }
+}
+const COACH = {
+  lab: 'Pick two bugs at Lv 3 or higher. The first gives the hybrid its body and type, the second gives its special move.',
+  eggs: 'Eggs warm up by one step every time you win a fight. When one wobbles, tap it to hatch.',
+  trade: 'The trader swaps eggs and bugs. Offers change every 3 wins. To trade with a friend, send a bug as a code.',
+};
+const coach = (k) => S.seen[k] ? '' : `<div class="coach"><span class="label">How it works</span><p class="small">${COACH[k]}</p><button class="btn sm" id="coachOk">Got it</button></div>`;
+function bindCoach(k) { const b = $('#coachOk'); if (b) b.onclick = () => { S.seen[k] = true; save(); render(); }; }
+
+// ---------- Local VS setup ----------
+function openVsSetup() {
+  let p1 = 'scorpion', p2 = 'spider';
+  const grid = (who, sel) => `<div class="picker">${SW.SPECIES_IDS.map((id) => `<button class="pick" data-who="${who}" data-sp="${id}" aria-pressed="${id === sel}">${bugArt(SW.makeBug(id, 10, 1))}<span>${SW.SPECIES[id].names[1].split(' ').pop()}</span></button>`).join('')}</div>`;
+  const draw = () => {
+    showSheet(`<h2>Local VS</h2><p class="small muted">Each keeper picks a bug. Everyone fights at Lv 10. Pass the phone between turns so moves stay secret.</p>
+    <span class="label">Player 1</span>${grid(1, p1)}<span class="label">Player 2</span>${grid(2, p2)}<button class="btn primary block" id="vsGo">Fight</button><button class="btn block" data-close>Cancel</button>`);
+    document.querySelectorAll('.sheet .pick').forEach((b) => b.onclick = () => { if (b.dataset.who === '1') p1 = b.dataset.sp; else p2 = b.dataset.sp; draw(); });
+    $('#vsGo').onclick = once(() => {
+      closeSheet();
+      const a = SW.enemyFor(p1, 10, 1), b = SW.enemyFor(p2, 10, 1);
+      startBattle({ title: 'Local VS', player: a, enemy: b, vs: true, mods: [SW.pick(SW.MOD_IDS, Math.random)] });
+    });
+  };
+  draw();
+}
+
+// ---------- Battle ----------
+let BT = null;
+const bugArtF = (f, flip) => `<div class="bugwrap">${bugSVG(f.look, f.stage, flip)}</div>`;
+function pitHTML(B, mode3d) {
+  return mode3d ? `<div class="pit pit3d" id="pit">
+      <div class="hudrow"><div class="fhud" id="hud-p"></div><div class="fhud right" id="hud-e"></div></div>
+      <div class="pit-loading" id="pitLoad"><span>Building terrarium…</span></div>
+      <div class="drag-hint">Drag to look around the terrarium</div>
+    </div>` : `<div class="pit" id="pit">
+      <div class="fhud" id="hud-e"></div>
+      <div class="fighter" id="f-e">${bugArtF(B.e, true)}</div>
+      <div class="vsline">VS</div>
+      <div class="fighter" id="f-p">${bugArtF(B.p, false)}</div>
+      <div class="fhud" id="hud-p"></div>
+    </div>`;
+}
+function mountPit3d() {
+  try { G().Arena.mount($('#pit'), BT.B.p, BT.B.e, () => { const l = $('#pitLoad'); if (l) l.remove(); }); }
+  catch (e) { console.warn('3D arena failed, using 2D', e); switchTo2D(); }
+}
+function switchTo2D() {
+  if (!BT) return;
+  if (BT.mode3d) { try { G().Arena.unmount(); } catch (e) { /* already gone */ } }
+  BT.mode3d = false;
+  const pit = $('#pit'); if (pit) pit.outerHTML = pitHTML(BT.B, false);
+  drawHud();
+}
+function startBattle(cfg) {
+  const pBug = cfg.player || activeBug();
+  const B = SW.newBattle(pBug, cfg.enemy, cfg.mods || [], { e: { ...(cfg.eOpts || {}), name: cfg.enemyName || undefined } });
+  if (cfg.vs) { B.p.name = 'P1 ' + B.p.name; B.e.name = 'P2 ' + B.e.name; }
+  BT = { cfg, B, busy: false, pBug, vsPending: null, mode3d: use3d(), id: Date.now() + Math.random() };
+  closeSheet();
+  const el = $('#battle'); el.hidden = false;
+  el.innerHTML = `<div class="bt" role="region" aria-label="Battle">
+    <div class="bt-head"><span class="label">${esc(cfg.title)}</span><button class="btn sm" id="fleeBtn">Leave</button></div>
+    ${B.mods.length ? `<div class="mods">${B.mods.map((m) => `<span class="mod"><b>${SW.MODS[m].name}</b> · ${SW.MODS[m].desc}</span>`).join('')}</div>` : ''}
+    <div class="bt-main">
+      ${pitHTML(B, BT.mode3d)}
+      <div class="bt-side">
+        <div class="log" id="blog" aria-live="polite">${cfg.vs ? 'Player 1, pick a move.' : `A wild ${esc(B.e.name)} appears!`}</div>
+        <div id="bhint"></div>
+        <div class="moves" id="moves"></div>
+      </div>
+    </div>
+    <div class="cover" id="cover" hidden></div>
+  </div>`;
+  $('#fleeBtn').onclick = () => {
+    if (!BT) return;
+    if (cfg.tutorial) return toast('Finish the tutorial fight first.');
+    const b = $('#fleeBtn');
+    if (BT.leaveArm && Date.now() - BT.leaveArm < 2500) return endBattleView();
+    BT.leaveArm = Date.now(); b.textContent = 'Tap again to leave'; b.classList.add('armed');
+    setTimeout(() => { if (b.isConnected) { b.textContent = 'Leave'; b.classList.remove('armed'); } }, 2500);
+  };
+  if (BT.mode3d) mountPit3d();
+  drawHud(); drawMoves();
+  if (isKbd()) Nav.focusFirst();
+}
+const STATUS_CHIP = (f) => [f.shield ? `<i class="chip c-shield">Shield ${f.shield}</i>` : '', f.poison ? `<i class="chip c-poison">Poison ${f.poison}</i>` : '', f.slow ? '<i class="chip c-slow">Slowed</i>' : '', f.stun ? '<i class="chip c-stun">Stunned</i>' : ''].join('');
+function drawHud() {
+  if (!BT) return;
+  const { B } = BT;
+  for (const s of ['p', 'e']) {
+    const f = B[s], pct = Math.max(0, f.hp / f.maxHp * 100), host = $('#hud-' + s); if (!host) continue;
+    host.innerHTML = `<div class="row between"><span class="name">${esc(f.name)}</span><span class="small num">Lv ${f.level} · <span class="t-${f.type}">${SW.TYPES[f.type].name}</span></span></div>
+      <div class="hp ${pct < 30 ? 'low' : ''}" role="progressbar" aria-label="${esc(f.name)} health" aria-valuemin="0" aria-valuemax="${f.maxHp}" aria-valuenow="${f.hp}"><i style="width:${pct}%"></i></div>
+      <div class="row between small num"><span class="status">${STATUS_CHIP(f)}</span><span class="hpnum">${f.hp}/${f.maxHp}</span></div>`;
+  }
+}
+const hintTag = (h) => h === 'super' ? '<em class="eff up">▲ Strong</em>' : h === 'weak' ? '<em class="eff down">▼ Weak</em>' : '';
+function drawMoves() {
+  if (!BT) return;
+  const { B, cfg } = BT;
+  const side = cfg.vs && BT.vsPending ? 'e' : 'p', foe = B[side === 'p' ? 'e' : 'p'];
+  const f = B[side];
+  const hintStep = cfg.tutorial ? Math.min(B.turn, 3) : 0;
+  const hints = { 1: 'Tap STRIKE to attack.', 2: 'Your SPECIAL is ready. Tap it for a big move.', 3: 'Expecting a hit? GUARD cuts damage by 60% and heals a little.' };
+  $('#bhint').innerHTML = hintStep && !B.over ? `<div class="hint">${hints[hintStep]}</div>` : '';
+  const glow = (m) => (hintStep === 1 && m === 'strike') || (hintStep === 2 && m === 'special') || (hintStep === 3 && m === 'guard') ? ' glow' : '';
+  const dis = B.over || BT.busy ? 'disabled' : '';
+  const sHint = SW.moveHint(f.type, foe.type), pHint = f.special.power > 0 ? SW.moveHint(f.specialType, foe.type) : '';
+  $('#moves').innerHTML = `
+    <button class="move${glow('strike')}" data-m="strike" ${dis} aria-keyshortcuts="1"><b>Strike</b><span>${SW.TYPES[f.type].name} hit ${hintTag(sHint)}</span><kbd>1</kbd></button>
+    <button class="move special${glow('special')}" data-m="special" ${dis || (f.cd > 0 ? 'disabled' : '')} aria-keyshortcuts="2"><b>${esc(f.special.name)}</b><span>${f.cd > 0 ? `Ready in ${f.cd}` : esc(f.special.desc)} ${f.cd > 0 ? '' : hintTag(pHint)}</span><kbd>2</kbd></button>
+    <button class="move${glow('guard')}" data-m="guard" ${dis} aria-keyshortcuts="3"><b>Guard</b><span>−60% damage, heal 8%</span><kbd>3</kbd></button>`;
+  document.querySelectorAll('#moves .move').forEach((b) => b.onclick = () => chooseMove(b.dataset.m));
+  if (isKbd() && !dis) Nav.focusFirst();
+}
+async function chooseMove(m) {
+  if (!BT) return;
+  const bt = BT, { B, cfg } = bt;
+  if (bt.busy || B.over) return;
+  let pm, em;
+  if (cfg.vs) {
+    if (!bt.vsPending) {
+      bt.vsPending = m;
+      showCover('Pass the phone to Player 2', 'Player 2, tap when ready.', () => { $('#blog').textContent = 'Player 2, pick a move.'; drawMoves(); });
+      return;
+    }
+    pm = bt.vsPending; em = m; bt.vsPending = null;
+  } else { pm = m; em = SW.aiMove(B, 'e'); }
+  bt.busy = true; drawMoves();
+  try { await playEvents(SW.resolveTurn(B, pm, em), bt); }
+  catch (err) { console.error(err); }
+  finally { bt.busy = false; }
+  if (BT !== bt) return; // left the fight during the animation
+  if (B.over) return finishBattle();
+  drawHud();
+  if (cfg.vs) showCover('Pass the phone to Player 1', 'Player 1, tap when ready.', () => { $('#blog').textContent = 'Player 1, pick a move.'; drawMoves(); });
+  else drawMoves();
+}
+function showCover(title, text, then) {
+  const c = $('#cover'); c.hidden = false; c.classList.remove('end3d');
+  c.innerHTML = `<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><button class="btn primary" id="coverGo">Ready</button>`;
+  $('#coverGo').onclick = () => { c.hidden = true; then(); };
+  if (isKbd()) Nav.focusFirst();
+}
+function floater(side, text, cls) {
+  const d = document.createElement('div'); d.className = 'floater ' + (cls || ''); d.textContent = text;
+  if (BT && BT.mode3d) {
+    const host = $('#pit'), pos = G().Arena.screenPos(side); if (!host || !pos) return;
+    d.style.left = pos.x + 'px'; d.style.top = pos.y + 'px'; host.appendChild(d);
+  } else { const host = $('#f-' + side); if (!host) return; host.appendChild(d); }
+  setTimeout(() => d.remove(), 900);
+}
+function fx(side, kind) {
+  if (BT && BT.mode3d) { try { G().Arena.anim(side, kind); } catch (e) { /* visual only */ } return; }
+  const el = $('#f-' + side); if (!el) return;
+  const cls = kind === 'hit' ? 'hit' : (kind === 'lunge' || kind === 'special') ? (side === 'p' ? 'lunge-up' : 'lunge-down') : null;
+  if (!cls) return;
+  el.classList.remove('hit', 'lunge-up', 'lunge-down'); void el.offsetWidth; el.classList.add(cls);
+}
+async function playEvents(ev, bt) {
+  const hpSet = (side, hp) => {
+    const f = bt.B[side], host = $('#hud-' + side); if (!host) return;
+    const bar = host.querySelector('.hp'), pct = Math.max(0, hp / f.maxHp * 100);
+    bar.firstElementChild.style.width = pct + '%'; bar.classList.toggle('low', pct < 30); bar.setAttribute('aria-valuenow', hp);
+    const nums = host.querySelector('.hpnum'); if (nums) nums.textContent = `${hp}/${f.maxHp}`;
+  };
+  const say = (t) => { const l = $('#blog'); if (l) l.textContent = t; };
+  for (const e of ev) {
+    if (BT !== bt) return;
+    if (e.k === 'log') { say(e.text); await sleep(T(420)); }
+    else if (e.k === 'act') { fx(e.who, e.special ? 'special' : 'lunge'); if (e.special) Sfx.play('special'); await sleep(T(e.special ? 320 : 180)); }
+    else if (e.k === 'guard') { fx(e.who, 'guard'); Sfx.play('guard'); }
+    else if (e.k === 'hit') {
+      fx(e.who, 'hit'); Sfx.play(e.crit ? 'crit' : 'hit'); if (e.crit) buzz(35);
+      floater(e.who, (e.crit ? 'CRIT ' : '') + '−' + e.amt, e.crit ? 'crit' : '');
+      hpSet(e.who, e.hp);
+      if (e.eff === 'super') say("It's super effective!");
+      else if (e.eff === 'weak') say('Not very effective…');
+      else if (e.dot === 'poison') say(`${bt.B[e.who].name} takes poison damage.`);
+      else if (e.dot === 'heat') say('The heat bakes both bugs.');
+      else if (e.dot === 'shrink') say('The arena closes in!');
+      else if (e.thorns) say('Spiked shell reflects damage!');
+      else if (e.shielded) say(`Shield absorbs ${e.shielded}.`);
+      await sleep(T(380));
+    }
+    else if (e.k === 'miss') { fx(e.who, 'dodge'); Sfx.play('miss'); floater(e.who, 'Dodged', 'miss'); say(`${bt.B[e.who].name} dodges!`); await sleep(T(380)); }
+    else if (e.k === 'heal') { fx(e.who, 'heal'); Sfx.play('heal'); floater(e.who, '+' + e.amt, 'heal'); hpSet(e.who, e.hp); await sleep(T(300)); }
+    else if (e.k === 'status') { floater(e.who, e.text, 'miss'); await sleep(T(320)); }
+  }
+}
+function finishBattle() {
+  const { B, cfg, pBug } = BT;
+  drawHud(); drawMoves();
+  const won = B.winner === 'p';
+  const lines = [];
+  let leveled = false;
+  if (cfg.vs) {
+    lines.push(`${B.winner === 'p' ? 'Player 1' : 'Player 2'} wins with ${esc(B[B.winner].name.replace(/^P\d /, ''))}!`);
+  } else if (won) {
+    S.wins++;
+    S.eggs.forEach((e) => { if (e.left > 0) e.left--; });
+    const r = cfg.reward || {};
+    if (r.amber) { S.amber += r.amber; lines.push(`+${r.amber} amber`); }
+    if (r.xp && !cfg.chaos) {
+      const owned = S.bugs.find((b) => b.id === pBug.id);
+      if (owned) {
+        const ups = SW.addXp(owned, r.xp); lines.push(`+${r.xp} XP for ${esc(SW.bugName(owned))}`);
+        if (ups.length) { leveled = true; lines.push(`<b class="win">Level up! Now Lv ${owned.level}.</b> +${ups.length} talent point${ups.length > 1 ? 's' : ''}.`); }
+        if (SW.canEvolve(owned)) lines.push(`${esc(SW.bugName(owned))} can evolve. Open it in Bugs.`);
+      }
+    }
+    if (r.egg) lines.push(giveEgg(r.egg));
+    else if (r.eggW && Math.random() < (r.eggChance ?? 1)) lines.push(giveEgg(SW.rollRarity(SW.EGG_WEIGHTS[r.eggW], Math.random)));
+    if (cfg.onWin) cfg.onWin();
+    if (cfg.tutorial) S.tut = true;
+  } else {
+    const r = cfg.reward || {};
+    const owned = S.bugs.find((b) => b.id === pBug.id);
+    if (owned && r.xp && !cfg.chaos) { const x = Math.round(r.xp / 3); SW.addXp(owned, x); lines.push(`+${x} XP for trying`); }
+    lines.push('Tip: level up with quick fights, spend talent points and use type advantage.');
+  }
+  save();
+  Sfx.play(cfg.vs || won ? 'win' : 'lose'); if (leveled) setTimeout(() => Sfx.play('level'), 650); buzz(won ? [30, 60, 30] : 60);
+  const loser = B.winner === 'p' ? 'e' : 'p';
+  if (BT.mode3d) { fx(B.winner, 'win'); fx(loser, 'die'); }
+  const c = $('#cover'); c.hidden = false; c.classList.toggle('end3d', BT.mode3d);
+  const title = cfg.vs ? 'Match over' : won ? 'Victory' : 'Defeated';
+  const canAgain = !cfg.tutorial && (cfg.title === 'Quick Fight' || cfg.chaos || cfg.vs);
+  c.innerHTML = `<div class="endcard" role="status">${BT.mode3d ? '' : bugArtF(B[cfg.vs ? B.winner : won ? 'p' : 'e'], false).replace('class="bugwrap"', 'class="bugwrap" style="width:140px;height:140px"')}
+    <h1 class="${cfg.vs || won ? 'win' : 'lose'}">${title}</h1><div class="stack small">${lines.map((l) => `<p>${l}</p>`).join('')}</div>
+    <div class="row" style="justify-content:center">${canAgain ? '<button class="btn" id="againBtn">Again</button>' : ''}<button class="btn primary" id="doneBtn">${cfg.tutorial ? 'Enter the arena' : 'Continue'}</button></div></div>`;
+  $('#doneBtn').onclick = once(() => endBattleView());
+  const ag = $('#againBtn');
+  if (ag) ag.onclick = once(() => {
+    endBattleView();
+    if (cfg.title === 'Quick Fight') quickFight(); else if (cfg.vs) openVsSetup(); else startChaos();
+  });
+  if (isKbd()) Nav.focusFirst();
+}
+function endBattleView() {
+  const cfg = BT && BT.cfg, was3d = BT && BT.mode3d; BT = null;
+  if (was3d) { try { G().Arena.unmount(); } catch (e) { /* already gone */ } }
+  $('#battle').hidden = true; $('#battle').innerHTML = '';
+  if (cfg && cfg.back === 'story') go('arena', { view: 'story' });
+  else if (cfg && cfg.tutorial) go('arena');
+  else render();
+}
+
+// ---------- Settings ----------
+function openSettings() {
+  const seg = (attr, cur, opts) => `<div class="seg" role="group">${opts.map(([k, l]) => `<button data-${attr}="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
+  showSheet(`<div class="row between"><h2>Settings</h2><button class="btn sm" data-close>Close</button></div>
+    <div class="setrow"><div><b>Sound effects</b><p class="small muted">Hits, specials, hatching and level-ups.</p></div><button class="toggle" id="sSound" aria-pressed="${SET.sound}">${SET.sound ? 'On' : 'Off'}</button></div>
+    <div class="stack"><span class="label">Graphics</span>${seg('q', SET.quality, [['auto', 'Auto'], ['high', 'High'], ['low', 'Low'], ['2d', '2D']])}
+      <p class="small muted">${G().ok ? 'Auto lowers detail if the 3D terrarium runs slowly. Low saves battery. 2D turns 3D off.' : '3D isn\'t available right now (it needs WebGL and the three.js download), so the game uses 2D art.'}</p></div>
+    <div class="stack"><span class="label">Battle speed</span>${seg('spd', SET.speed, [['normal', 'Normal'], ['fast', 'Fast']])}</div>
+    <div class="stack"><label class="label" for="sName">Keeper name</label><div class="row"><input type="text" id="sName" maxlength="16" value="${esc(S.player)}" autocomplete="off"><button class="btn sm" id="sNameSave">Save</button></div></div>
+    <div class="stack"><span class="label">Your save</span><p class="small muted">Back up your progress as a code to move it to another device or browser.</p>
+      <div class="grid2"><button class="btn" id="sExport">Back up</button><button class="btn" id="sImport">Restore</button></div><div id="sArea" class="stack"></div></div>
+    <div class="stack"><span class="label">Controls</span><p class="small muted">Touch or mouse. Keyboard: arrows to move, Enter to select, Esc to go back, 1 · 2 · 3 for moves. Controller: D-pad or stick to move, A select, B back, LB / RB switch tabs, X Strike, Y Special, RB Guard in fights, Menu for settings.</p></div>
+    <button class="btn block danger" id="sReset">Start over</button>`, 'Settings');
+  $('#sSound').onclick = () => { SET.sound = !SET.sound; saveSet(); openSettings(); if (SET.sound) Sfx.play('level'); };
+  document.querySelectorAll('.sheet [data-q]').forEach((b) => b.onclick = () => {
+    SET.quality = b.dataset.q; saveSet();
+    if (G().ok) G().setQuality(g3Quality());
+    if (BT && BT.mode3d && SET.quality === '2d') switchTo2D();
+    render(); openSettings();
+  });
+  document.querySelectorAll('.sheet [data-spd]').forEach((b) => b.onclick = () => { SET.speed = b.dataset.spd; saveSet(); openSettings(); });
+  $('#sNameSave').onclick = () => { const v = $('#sName').value.trim().slice(0, 16); if (!v) return toast('Enter a name first.'); S.player = v; save(); toast(`Keeper name saved: ${v}`); };
+  $('#sExport').onclick = () => {
+    const code = SW.encodeSave(S);
+    $('#sArea').innerHTML = `<textarea id="saveOut" readonly aria-label="Backup code">${code}</textarea><button class="btn primary block" id="saveCopy">Copy backup code</button>`;
+    $('#saveCopy').onclick = () => copyText(code, $('#saveOut'));
+  };
+  $('#sImport').onclick = () => {
+    $('#sArea').innerHTML = `<textarea id="saveIn" placeholder="SWS1-…" aria-label="Paste a backup code"></textarea><p class="small" id="saveMsg"></p><button class="btn primary block" id="saveCheck">Check code</button>`;
+    $('#saveCheck').onclick = () => {
+      const d = SW.decodeSave($('#saveIn').value);
+      if (!d) return ($('#saveMsg').textContent = 'That backup code is not valid. Check it was copied in full.');
+      $('#saveMsg').textContent = `Backup found: ${d.player || 'Keeper'}, ${d.bugs.length} bug${d.bugs.length === 1 ? '' : 's'}, ${d.amber} amber. This replaces your current progress.`;
+      $('#saveCheck').outerHTML = '<button class="btn primary block danger" id="saveApply">Replace my progress</button>';
+      $('#saveApply').onclick = once(() => { S = d; save(); closeSheet(); go('arena'); toast('Backup restored.'); });
+    };
+  };
+  $('#sReset').onclick = () => {
+    const b = $('#sReset');
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to erase all progress'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Start over'; } }, 4000); return; }
+    S = fresh(); save(); closeSheet(); render(); toast('Progress erased.');
+  };
+}
+
+// ---------- Keyboard + controller navigation (Xbox Edge, desktop, TV) ----------
+const isKbd = () => document.documentElement.classList.contains('kbd');
+const setKbd = (on) => document.documentElement.classList.toggle('kbd', on);
+const FOCUSABLE = 'button, input, textarea, [tabindex]:not([tabindex="-1"])';
+const Nav = (() => {
+  const visible = (el) => { if (el.disabled) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  function scope() {
+    const sheet = document.querySelector('.sheet'); if (sheet) return sheet;
+    const bt = $('#battle');
+    if (bt && !bt.hidden) { const cv = $('#cover'); return cv && !cv.hidden ? cv : bt; }
+    return document.body;
+  }
+  const items = () => Array.prototype.filter.call(scope().querySelectorAll(FOCUSABLE), visible);
+  const reveal = (el) => { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* old browsers */ } };
+  const focus = (el) => { if (!el) return; try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } reveal(el); };
+  function focusFirst() {
+    const list = items(); if (!list.length) return;
+    focus(list.find((e) => e.classList.contains('glow')) || list.find((e) => e.classList.contains('primary') || e.classList.contains('special')) || list[0]);
+  }
+  function move(dir) {
+    const list = items(); if (!list.length) return;
+    const cur = document.activeElement;
+    if (!cur || list.indexOf(cur) < 0) return focusFirst();
+    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bs = Infinity;
+    for (const el of list) {
+      if (el === cur) continue;
+      const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
+      let main, cross;
+      if (dir === 'left') { if (dx > -4) continue; main = -dx; cross = Math.abs(dy); }
+      else if (dir === 'right') { if (dx < 4) continue; main = dx; cross = Math.abs(dy); }
+      else if (dir === 'up') { if (dy > -4) continue; main = -dy; cross = Math.abs(dx); }
+      else { if (dy < 4) continue; main = dy; cross = Math.abs(dx); }
+      const score = main + cross * 2.2;
+      if (score < bs) { bs = score; best = el; }
+    }
+    if (best) focus(best);
+  }
+  function cycle(back) { const list = items(); if (!list.length) return; const i = list.indexOf(document.activeElement); focus(list[(i + (back ? -1 : 1) + list.length) % list.length]); }
+  return { move, focusFirst, cycle, items };
+})();
+function focusKey(el) {
+  if (!el || el === document.body || !el.isConnected) return null;
+  if (el.id) return '#' + el.id;
+  for (const at of el.attributes) if (at.name.indexOf('data-') === 0) return `${el.tagName.toLowerCase()}[${at.name}="${at.value}"]`;
+  return null;
+}
+function restoreFocus(key) {
+  if (!isKbd()) return;
+  const cur = document.activeElement;
+  if (cur && cur !== document.body && cur.isConnected) return;
+  let el = null; try { el = key && document.querySelector(key); } catch (e) { el = null; }
+  if (el && !el.disabled) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } } else Nav.focusFirst();
+}
+function goBack() {
+  if (document.querySelector('.sheet')) return closeSheet();
+  if (BT) {
+    const cv = $('#cover');
+    if (cv && !cv.hidden) { const d = $('#doneBtn'); if (d) d.click(); return; }
+    return $('#fleeBtn') && $('#fleeBtn').click();
+  }
+  if (!S.onboarded) return;
+  if (sub) return go(sub.view === 'story' ? 'arena' : 'bugs', null, true);
+  if (tab !== 'arena') go('arena', null, true);
+}
+function tabStep(d) { if (!S.onboarded || BT || document.querySelector('.sheet')) return; go(TABS[(TABS.indexOf(tab) + d + TABS.length) % TABS.length]); }
+function battleKey(m) {
+  if (!BT || document.querySelector('.sheet')) return;
+  const cv = $('#cover'); if (cv && !cv.hidden) return;
+  const b = document.querySelector(`#moves [data-m="${m}"]`); if (b && !b.disabled) b.click();
+}
+const typing = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT');
+document.addEventListener('keydown', (e) => {
+  const k = e.key, t = e.target;
+  if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') {
+    if (typing(t) && (t.tagName === 'TEXTAREA' || k === 'ArrowLeft' || k === 'ArrowRight')) return;
+    e.preventDefault(); setKbd(true); Nav.move(k.slice(5).toLowerCase());
+  } else if (k === 'Escape' || ((k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack') && !typing(t))) {
+    e.preventDefault(); goBack();
+  } else if (k === 'Tab') {
+    setKbd(true);
+    if (document.querySelector('.sheet') || (BT && $('#cover') && !$('#cover').hidden)) { e.preventDefault(); Nav.cycle(e.shiftKey); }
+  } else if (!typing(t) && BT && (k === '1' || k === '2' || k === '3')) {
+    battleKey(['strike', 'special', 'guard'][+k - 1]);
+  }
+});
+document.addEventListener('pointerdown', (e) => { if (e.pointerType !== '') setKbd(false); }, true);
+
+const Pad = (() => {
+  let raf = 0, prev = [], rep = { dir: null, t: 0 };
+  const down = (gp, i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+  function poll() {
+    raf = 0;
+    const pads = navigator.getGamepads ? Array.prototype.filter.call(navigator.getGamepads(), Boolean) : [];
+    if (!pads.length) return;
+    const gp = pads[0], now = performance.now();
+    const edge = []; for (let i = 0; i < 17; i++) { const d = down(gp, i); edge[i] = d && !prev[i]; prev[i] = d; }
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const dir = down(gp, 12) || ay < -0.6 ? 'up' : down(gp, 13) || ay > 0.6 ? 'down' : down(gp, 14) || ax < -0.6 ? 'left' : down(gp, 15) || ax > 0.6 ? 'right' : null;
+    if (dir) {
+      if (dir !== rep.dir) { rep = { dir, t: now + 380 }; setKbd(true); Nav.move(dir); }
+      else if (now >= rep.t) { rep.t = now + 140; Nav.move(dir); }
+    } else rep.dir = null;
+    if (edge[0]) { setKbd(true); const el = document.activeElement; if (el && el !== document.body && Nav.items().indexOf(el) >= 0) { if (el.tagName === 'BUTTON') el.click(); else el.focus(); } else Nav.focusFirst(); }
+    if (edge[1]) goBack();
+    if (BT) { if (edge[2]) battleKey('strike'); if (edge[3]) battleKey('special'); if (edge[5]) battleKey('guard'); }
+    else { if (edge[4]) tabStep(-1); if (edge[5]) tabStep(1); }
+    if (edge[9] && !BT) { if (document.querySelector('.sheet')) closeSheet(); else if (S.onboarded) openSettings(); }
+    raf = requestAnimationFrame(poll);
+  }
+  const start = () => { if (!raf) raf = requestAnimationFrame(poll); };
+  return { start };
+})();
+// Xbox Edge: turn off the mouse-cursor emulation so the controller drives focus.
+try { if ('gamepadInputEmulation' in navigator) navigator.gamepadInputEmulation = 'gamepad'; } catch (e) { /* not Xbox */ }
+window.addEventListener('gamepadconnected', () => { setKbd(true); Pad.start(); if (!BT) toast('Controller connected. D-pad to move, A to select, B to go back.'); Nav.focusFirst(); });
+try { if (navigator.getGamepads && Array.prototype.some.call(navigator.getGamepads(), Boolean)) Pad.start(); } catch (e) { /* blocked */ }
+
+// ---------- 3D lifecycle + error guard ----------
+let lostCount = 0;
+window.addEventListener('g3ready', () => { G().setQuality(g3Quality()); if (!BT && !document.querySelector('.sheet')) render(); });
+window.addEventListener('g3lost', (e) => {
+  lostCount++;
+  const giveUp = lostCount >= 2; // keeps failing: stay in 2D for this session
+  if (BT && BT.mode3d && (e.detail === 'arena' || giveUp)) { switchTo2D(); toast('3D paused. The fight continues in 2D.'); }
+  if (giveUp) window.G3 = { ok: false }; // after unmounting with the live module
+  if (!BT) render();
+});
+function showErr() {
+  if ($('#errbar')) return;
+  const d = document.createElement('div'); d.id = 'errbar'; d.setAttribute('role', 'alert');
+  d.innerHTML = '<span>Something went wrong. Your progress is saved.</span><button class="btn sm primary" id="errReload">Reload</button><button class="btn sm" id="errClose" aria-label="Dismiss">Dismiss</button>';
+  document.body.appendChild(d);
+  $('#errReload').onclick = () => location.reload();
+  $('#errClose').onclick = () => d.remove();
+}
+window.addEventListener('error', (e) => { const m = (e && e.message) || ''; if (!m || m === 'Script error.' || /ResizeObserver loop/.test(m)) return; showErr(); });
+window.addEventListener('unhandledrejection', () => showErr());
+
+// expose for automated checks
+window.SWUI = { get state() { return S; }, render, setTab, go, settings: SET, get battle() { return BT; } };
+
+load();
+applyHash();
+render();
+})();
+</script>
+
+</body></html>
