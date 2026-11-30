@@ -15,7 +15,8 @@ jobs:
           node-version: 22
       - run: node test.mjs
   browsers:
-    runs-on: ubuntu-latest
+    # Playwright 1.49 ships browser system deps for Ubuntu 24.04; ubuntu-latest (26.04) lacks e.g. libicu74.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
