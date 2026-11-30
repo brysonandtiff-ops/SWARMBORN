@@ -1,0 +1,13 @@
+{
+  "name": "swarmborn",
+  "private": true,
+  "description": "Phone-first insect arena game in a single HTML file.",
+  "scripts": {
+    "test": "node test.mjs",
+    "smoke": "node tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1",
+    "three": "0.128.0"
+  }
+}
