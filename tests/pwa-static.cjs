@@ -1,0 +1,41 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const root = path.resolve(__dirname,'..');
+const pwa = path.join(root,'pwa');
+const read = p=>fs.readFileSync(path.join(root,p));
+const blob = b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+const original = read('SWARMBORN.html');
+assert.equal(blob(original),'8277802846ce3f443980575b126e5b2966b2d1cf');
+console.log('PASS original game blob');
+const app = read('pwa/index.html').toString('utf8');
+for (const id of ['engine','scene3d','ui']) {
+  const extract = s=>s.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)<\\/script>'))[1];
+  assert.equal(extract(app),extract(original.toString('utf8')),id);
+  new Function(extract(app));
+}
+console.log('PASS exact original game script bodies and syntax');
+const deps = JSON.parse(read('pwa/dependencies.json'));
+for (const dep of deps) assert.equal(blob(read(dep.destination)),dep.blob,dep.destination);
+assert.equal(deps.length,11);
+console.log('PASS all 11 dependency and licence blobs');
+const manifest = JSON.parse(read('pwa/manifest.webmanifest'));
+assert.equal(manifest.display,'standalone');
+assert.equal(manifest.scope,'./');
+assert.equal(manifest.start_url,'./index.html');
+for (const icon of manifest.icons) {
+  const b = fs.readFileSync(path.resolve(pwa,icon.src));
+  assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(b.readUInt32BE(16),Number(icon.sizes.split('x')[0]));
+  assert.equal(b.readUInt32BE(20),Number(icon.sizes.split('x')[1]));
+}
+console.log('PASS manifest and 3 PNG icon headers');
+const sw = read('pwa/sw.js').toString('utf8');
+const entries = [...sw.match(/const CORE = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
+assert.equal(new Set(entries).size,15);
+for (const entry of entries) assert(fs.statSync(path.resolve(pwa,entry)).isFile(),entry);
+assert(entries.includes(manifest.start_url));
+assert(!/https?:\/\/(?:fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)/.test(app));
+console.log('PASS all 15 precache paths exist; external runtime CDN removed');

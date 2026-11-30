@@ -1,0 +1,67 @@
+name: SWARMBORN PWA browser gate
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: swarmborn-pwa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pwa:
+    if: ${{ github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'sire/pwa-offline-candidate' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact candidate without persistent credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify source and game logic
+        run: |
+          git rev-parse HEAD
+          node tests/pwa-static.cjs
+          node tests/logic-tests.cjs pwa/index.html
+          node --check pwa/sw.js
+          node --check pwa/register.js
+      - name: Install pinned browser test dependency
+        run: |
+          python -m venv /tmp/swarmborn-qa
+          /tmp/swarmborn-qa/bin/python -m pip install playwright==1.57.0
+          /tmp/swarmborn-qa/bin/python -m playwright install --with-deps chromium
+      - name: Real browser, WebGL and offline persistence
+        run: /tmp/swarmborn-qa/bin/python tests/pwa-browser.py
+      - name: Emit bounded offline screenshot and original video for evidence retrieval
+        run: |
+          python - <<'PY'
+          import base64, hashlib, json
+          from pathlib import Path
+          root = Path("pwa-runtime-evidence")
+          report = json.loads((root / "report.json").read_text())
+          assert len(report["checks"]) == 11 and not report["page_errors"] and not report["external_requests"]
+          captures = {x["path"]: x for x in report["captures"]}
+          videos = sorted(root.glob("video/*.webm"), key=lambda p: p.stat().st_size)
+          assert len(videos) == 2, "Expected two real browser recordings"
+          # Both video files are actual captures; the shorter one is selected
+          # by size only, not asserted to be the offline session.
+          selected = [root / "05-offline-3d-battle.png", videos[0]]
+          for p in selected:
+              rel = p.relative_to(root).as_posix()
+              data = p.read_bytes()
+              digest = hashlib.sha256(data).hexdigest()
+              assert digest == captures[rel]["sha256"] and len(data) == captures[rel]["bytes"]
+              assert 0 < len(data) <= 750000, "Evidence transport size gate"
+              payload = base64.b64encode(data).decode("ascii")
+              count = (len(payload) + 4095) // 4096
+              print(f"SWB_CAPTURE_V1 BEGIN {rel} {len(data)} {digest} {count}", flush=True)
+              for i in range(count):
+                  print(f"SWB_CAPTURE_V1 PART {i+1} {payload[i*4096:(i+1)*4096]}", flush=True)
+              print(f"SWB_CAPTURE_V1 END {rel}", flush=True)
+          PY
+      - name: Record proof scope
+        if: always()
+        run: |
+          echo "Browser emulation only; not physical phone, APK, or independent release certification."
+          echo "Screenshot/video capture hashes are logged. No paid artifact storage or deployment."
