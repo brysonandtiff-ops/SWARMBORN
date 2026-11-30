@@ -1,0 +1,43 @@
+{
+  "baseline": "f80e403b7e3ef0726b367bd1a42119ac7bc3e06d",
+  "commit": "7b7a1bd4cbf6cafba01e21ea3fc2c509c42040bd",
+  "captures": [
+    {
+      "file": "spider-before.png",
+      "bytes": 105964,
+      "sha256": "f9b50c668a5b59ab0806ccb80ba2a372cd16c24eed86c1011a10cbe3e2ec046b"
+    },
+    {
+      "file": "spider-after.png",
+      "bytes": 104995,
+      "sha256": "8fb615446aa55cc435fa0ee8e6c82f1cb4929b213fbb5fe9500fca1e5576b692"
+    },
+    {
+      "file": "spider-offline-web-trap.png",
+      "bytes": 125879,
+      "sha256": "5e6afe143a6058771674c84315b6d310be39cd3aa538f931ccbcd4f482815cc8"
+    },
+    {
+      "file": "spider-offline-web-trap.webm",
+      "bytes": 464751,
+      "sha256": "eec13eead12a98c77f6d231cc4a5d2dbace9c8afa765f0b375c7d2b25f07fc64"
+    }
+  ],
+  "battle": {
+    "hp": 51,
+    "max": 78,
+    "slow": 2,
+    "turn": 2,
+    "offline": true
+  },
+  "video_probe": {
+    "duration_seconds": 6.32,
+    "width": 300,
+    "height": 554,
+    "decode": "PASS"
+  },
+  "scope": "Real Chromium software WebGL; identical viewport and fixed comparison settings; synthetic QA comparison save; actual offline UI battle with normal motion and low graphics. Not physical-device or independent art certification.",
+  "workflow_run": 46351576969,
+  "job": 141626104375,
+  "archive_scope": "Original runner bytes recovered from log; all four sizes and SHA-256 checked before archive; browser software WebGL, not physical device."
+}
