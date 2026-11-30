@@ -19,10 +19,19 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const results = [];
 let failed = 0;
+let lastPage = null; // the most recent page, screenshotted when a step fails
 async function step(name, fn) {
   const t0 = Date.now();
   try { await fn(); results.push(`ok   ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)`); }
-  catch (e) { failed++; results.push(`FAIL ${name}: ${e.message.split('\n')[0]}`); }
+  catch (e) {
+    failed++;
+    const lines = e.message.split('\n').map((l) => l.trim()).filter(Boolean);
+    results.push(`FAIL ${name}: ${lines[0]}`);
+    console.log(results[results.length - 1]);
+    for (const l of lines.slice(1, 6)) console.log(`       ${l}`);
+    if (SHOTS && lastPage && !lastPage.isClosed()) await lastPage.screenshot({ path: path.join(SHOTS, `${BROWSER}-FAIL-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}.png`) }).catch(() => {});
+    return;
+  }
   console.log(results[results.length - 1]);
 }
 const assert = (c, m) => { if (!c) throw new Error(m); };
@@ -49,8 +58,10 @@ async function open({ device = 'phone', three = 'serve', delay = 0, settings = {
     : { viewport: { width: 1920, height: 1080 } };
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
+  lastPage = page;
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('crash', () => console.log(`       ! ${BROWSER} page crashed`));
   await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
   await page.route('**/fonts.gstatic.com/**', (r) => r.abort());
   await page.route('https://cdnjs.cloudflare.com/**', async (r) => {
@@ -126,9 +137,11 @@ await step('full playthrough on phone (all modes)', async () => {
   await page.click('#sExport'); const saveCode = await page.inputValue('#saveOut');
   await page.click('#sImport'); await page.fill('#saveIn', saveCode); await page.click('#saveCheck'); await page.click('#saveApply');
   assert(await noOverflow(page), 'no horizontal overflow');
-  const wins = await page.evaluate(() => SWUI.state.wins);
+  const persistBefore = await page.evaluate(() => ({ w: SWUI.state.wins, raw: (localStorage.getItem('swarmborn.save.v1') || '').length, keys: Object.keys(localStorage), href: location.href }));
   await page.waitForTimeout(1500); // let the browser flush storage, as it would before any real reload
-  await page.reload(); const after = await page.evaluate(() => ({ w: SWUI.state.wins, n: SWUI.state.bugs.length, raw: localStorage.getItem('swarmborn.save.v1').length })); assert(after.w === wins, `progress persists (before ${wins}, after ${JSON.stringify(after)})`);
+  await page.reload();
+  const after = await page.evaluate(() => ({ w: SWUI.state.wins, raw: (localStorage.getItem('swarmborn.save.v1') || '').length, keys: Object.keys(localStorage), href: location.href }));
+  assert(after.w === persistBefore.w, `progress persists (before ${JSON.stringify(persistBefore)}, after ${JSON.stringify(after)})`);
   assert(!errors.length, 'page errors: ' + errors.join(' | '));
   await ctx.close();
 });
@@ -219,14 +232,18 @@ await step('keyboard only: onboarding, fight, tabs, back', async () => {
 
 await step('controller only (Xbox layout): navigate, fight, switch tabs', async () => {
   const { ctx, page, errors } = await open({ device: 'tv', pad: true });
-  const press = async (i) => { await page.evaluate((i) => { window.__pad.buttons[i] = { pressed: true, value: 1 }; }, i); await page.waitForTimeout(90); await page.evaluate((i) => { window.__pad.buttons[i] = { pressed: false, value: 0 }; }, i); await page.waitForTimeout(90); };
+  // hold each button for two rendered frames, so slow frames (software 3D in CI) can't miss a press
+  const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const press = async (i) => { await page.evaluate((i) => { window.__pad.buttons[i] = { pressed: true, value: 1 }; }, i); await frames(); await page.evaluate((i) => { window.__pad.buttons[i] = { pressed: false, value: 0 }; }, i); await frames(); };
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
   await page.waitForTimeout(200);
   for (let i = 0; i < 12 && (await page.evaluate(() => document.activeElement.id)) !== 'startBtn'; i++) await press(13);
   assert((await page.evaluate(() => document.activeElement.id)) === 'startBtn', 'D-pad reached start');
   await press(0);
   for (let i = 0; i < 300 && !(await page.isVisible('#doneBtn')); i++) { await press(2); }
+  assert(await page.isVisible('#doneBtn'), 'fight finished with the controller');
   await press(0);
+  await page.waitForSelector('#quickBtn', { timeout: 5000 }).catch(() => {});
   assert(await page.isVisible('#quickBtn'), 'A on Continue returns to arena');
   await press(5); assert((await page.evaluate(() => location.hash)) === '#bugs', 'RB switches tab');
   await press(1); assert((await page.evaluate(() => location.hash)) === '#arena', 'B goes back to arena');
