@@ -1,0 +1,113 @@
+{
+  "run_id": 46347908420,
+  "job_id": 141614479130,
+  "report": {
+    "commit": "d7e928b53d18f4d0da68b78f135803a9987c5c23",
+    "environment": "GitHub hosted or local Chromium; 412x760 emulation; software WebGL; not Samsung hardware",
+    "checks": [
+      "Original onboarding and local Three.js r128 load",
+      "Real service worker controls the page and caches 15 assets",
+      "Original local font faces load",
+      "Actual 3D tutorial battle canvas with live WebGL context",
+      "Tutorial victory, XP and collection returned to arena",
+      "Save export and real localStorage reward record",
+      "Real network-off reload preserves progress and 3D viewer",
+      "Offline close and reopen preserves the same save",
+      "All four collection tabs open offline",
+      "Offline 3D combat resolves an actual turn",
+      "No external asset requests or uncaught page errors"
+    ],
+    "page_errors": [],
+    "external_requests": [],
+    "chromium": "143.0.7499.4",
+    "captures": [
+      {
+        "path": "01-onboarding.png",
+        "bytes": 69674,
+        "sha256": "20f0e4c211f9b3e14ba799562cb8cf727e27311b9074ae540a22a8b712bc246a"
+      },
+      {
+        "path": "02-online-3d-battle.png",
+        "bytes": 128283,
+        "sha256": "fdf520940b5e0e7472fae48a933aba65f5d53b1e1a5e70bb10db8de81bd5caff"
+      },
+      {
+        "path": "03-victory.png",
+        "bytes": 93270,
+        "sha256": "e217ee070a82d479415f24ff76d9af7dda4afaaa43b066b5fa7dd22af705e05e"
+      },
+      {
+        "path": "04-offline-arena.png",
+        "bytes": 70449,
+        "sha256": "08e970a77881f3e4ef02de8d1183251ec6bc346500cb50a6a0f019679cf2db06"
+      },
+      {
+        "path": "05-offline-3d-battle.png",
+        "bytes": 133559,
+        "sha256": "9f838c1d906a7d763ab07c049a00552581c6e9197f5a1c1b9d250dab1bfba83d"
+      },
+      {
+        "path": "video/5be0bd777828b90c4e9b15b342ecc8fa.webm",
+        "bytes": 1194444,
+        "sha256": "66f439e2ecda30922fda0108b8dcef34e3e2b3f8c8b2828fb6266fd4a5784e99"
+      },
+      {
+        "path": "video/a9b8716ac0fb5d7554221dc77a3a274d.webm",
+        "bytes": 557639,
+        "sha256": "601317ab6dda7ad4d83903d54da578be98aeea557ad0ec46cece269c7edb77c1"
+      }
+    ]
+  },
+  "comparison": {
+    "baseline": "c9905588ceae5d74c9fce3285ea9f98168d687fc",
+    "candidate": "d7e928b53d18f4d0da68b78f135803a9987c5c23",
+    "captures": [
+      {
+        "file": "scorpion-before.png",
+        "bytes": 111925,
+        "sha256": "735e2fecce1b39774548288c09fe29e1fe8cf774808fc3fa4e92abe047799dfe"
+      },
+      {
+        "file": "scorpion-after.png",
+        "bytes": 112081,
+        "sha256": "b3adad8fc496af584e5f53ab92380d00b2ca749b7754b0aeb9b2ed78640cb518"
+      }
+    ]
+  },
+  "geometry": [
+    "PASS scorpion stage 0 {\"meshes\":97,\"triangles\":10792,\"min\":[-0.47763999999999995,-0.007257849546019778,-0.30670650580969433],\"max\":[0.49225132614341,0.52936,0.30670650580969433]}",
+    "PASS scorpion stage 1 {\"meshes\":103,\"triangles\":11032,\"min\":[-0.5349568,-0.008128791491542157,-0.34351128650685764],\"max\":[0.5680096041030688,0.5928832000000002,0.34351128650685764]}",
+    "PASS scorpion stage 2 {\"meshes\":103,\"triangles\":11032,\"min\":[-0.5922735999999998,-0.008999733437064505,-0.3803160672040209],\"max\":[0.6473439075246809,0.6564064,0.3803160672040209]}"
+  ],
+  "recovered": [
+    {
+      "path": "scorpion-before.png",
+      "size": 111925,
+      "digest": "735e2fecce1b39774548288c09fe29e1fe8cf774808fc3fa4e92abe047799dfe",
+      "target": "evidence/scorpion-before.png",
+      "blob": "7f355ce9f8646da5026b87ecfc476ea154be4f32"
+    },
+    {
+      "path": "scorpion-after.png",
+      "size": 112081,
+      "digest": "b3adad8fc496af584e5f53ab92380d00b2ca749b7754b0aeb9b2ed78640cb518",
+      "target": "evidence/scorpion-after.png",
+      "blob": "f99ca34e3b333da540de45e0065336174c2793a6"
+    },
+    {
+      "path": "05-offline-3d-battle.png",
+      "size": 133559,
+      "digest": "9f838c1d906a7d763ab07c049a00552581c6e9197f5a1c1b9d250dab1bfba83d",
+      "target": "evidence/05-offline-3d-battle.png",
+      "blob": "d8c7ffba3df7106f1044da4f727dbc07b1437f26"
+    },
+    {
+      "path": "video/a9b8716ac0fb5d7554221dc77a3a274d.webm",
+      "size": 557639,
+      "digest": "601317ab6dda7ad4d83903d54da578be98aeea557ad0ec46cece269c7edb77c1",
+      "target": "evidence/original-browser-capture.webm",
+      "blob": "a758427d23f10d5523a1c9ba230b0cbe795ed884"
+    }
+  ],
+  "scope": "Original cloud Chromium QA media, byte verified. Comparison uses synthetic fixture; shorter original browser recording selected by size, not independently classified as offline. Not physical device or independent certification."
+}
