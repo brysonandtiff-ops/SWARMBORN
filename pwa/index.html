@@ -986,7 +986,101 @@ function makeG3() {
       emissiveBase: m1.emissive.clone(), scorpionRig: { tail, fingers, hands, tailJoints } };
   }
   /* SCORPION_V2_END */
+  /* SPIDER_V2_BEGIN */
+  // Original dark brown/orange swarm species; eight genuinely articulated legs.
+  function buildSpiderV2(look, stage) {
+    const root=new T.Group(), body=new T.Group(); root.add(body);
+    const m1=new T.MeshStandardMaterial({color:col(look.c1),roughness:.48,metalness:.08});
+    const m2=new T.MeshStandardMaterial({color:col(look.c2),roughness:.52,metalness:.05});
+    const jointMat=new T.MeshStandardMaterial({color:col(look.c1).lerp(col(look.c2),.18),roughness:.56});
+    const fangMat=new T.MeshStandardMaterial({color:col('#281d19'),roughness:.35});
+    const eyeMat=new T.MeshStandardMaterial({color:0x090707,roughness:.08,metalness:.2});
+    const glintMat=new T.MeshBasicMaterial({color:0xe5bf9b});
+    const glowBase=stage>=2?.22:0;
+    m1.emissive=col(stage>=2?look.c2:'#000000');m1.emissiveIntensity=glowBase;
+    const ball=new T.SphereGeometry(1,16,10);
+    const ell=(parent,at,size,mat)=>{
+      const mesh=new T.Mesh(ball,mat);mesh.position.set(...at);mesh.scale.set(...size);parent.add(mesh);return mesh;
+    };
+    const link=(parent,a,b,r0,r1,mat)=>{
+      const start=V(...a),end=V(...b),d=end.clone().sub(start);
+      const mesh=new T.Mesh(new T.CylinderGeometry(r1,r0,d.length()+.003,10,1),mat);
+      mesh.position.copy(start).addScaledVector(d,.5);mesh.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());
+      parent.add(mesh);return mesh;
+    };
+    const legs=[],wings=[],joints=[];
+    root.userData.modelId='spider-v2';
+    // The abdomen joins the cephalothorax through a narrow pedicel.
+    const abdomen=[-.155,.174,0], radii=[.181,.112+stage*.009,.129+stage*.009];
+    ell(body,abdomen,radii,m1);
+    ell(body,[-.015,.159,0],[.082,.053,.055],jointMat);
+    ell(body,[.094,.161,0],[.125,.078,.106],m1);
+    ell(body,[.131,.203,0],[.082,.035,.084],jointMat);
+    // Curved diamond-shaped dorsal marking follows the actual abdomen surface.
+    const verts=[],indices=[],markCenter=-.16,markW=.071+stage*.011,markZ=.052+stage*.008;
+    function markPoint(x,z){
+      const q=1-((x-abdomen[0])/radii[0])**2-(z/radii[2])**2;
+      return [x,abdomen[1]+radii[1]*Math.sqrt(Math.max(0,q))+.0025,z];
+    }
+    verts.push(...markPoint(markCenter,0));
+    const corners=[[markW,0],[0,-markZ],[-markW,0],[0,markZ]];
+    for(let i=0;i<4;i++){
+      const a=corners[i],b=corners[(i+1)%4];
+      for(let j=0;j<4;j++){const q=j/4;verts.push(...markPoint(markCenter+a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q));}
+    }
+    for(let i=0;i<16;i++)indices.push(0,1+i,1+(i+1)%16);
+    const mark=new T.BufferGeometry();mark.setAttribute('position',new T.Float32BufferAttribute(verts,3));mark.setIndex(indices);mark.computeVertexNormals();
+    body.add(new T.Mesh(mark,m2));
+    if(stage>=1)for(const side of [-1,1]){
+      ell(body,[-.23,.25,side*.055],[.025,.013,.015],m2);
+      ell(body,[-.09,.25,side*.055],[.022,.013,.014],m2);
+    }
+    // Four pairs of small eyes, two larger front eyes, connected chelicerae and fangs.
+    for(const side of [-1,1]){
+      for(const [x,y,z,r] of [[.181,.218,.033,.014],[.166,.23,.068,.009],[.14,.224,.083,.007],[.186,.183,.072,.008]]){
+        ell(body,[x,y,z*side],[r,r*.85,r],eyeMat);
+        ell(body,[x+r*.62,y+r*.43,z*side],[r*.22,r*.20,r*.22],glintMat);
+      }
+      ell(body,[.204,.145,side*.029],[.038,.029,.028],jointMat);
+      link(body,[.226,.138,side*.029],[.25,.095,side*.023],.013,.009,fangMat);
+      link(body,[.25,.095,side*.023],[.235,.082,side*.015],.009,.0015,m2);
+      link(body,[.16,.129,side*.07],[.225,.108,side*.105],.017,.012,jointMat);
+      ell(body,[.242,.102,side*.104],[.026,.015,.014],m1);
+      for(let i=0;i<4;i++){
+        const hip=new T.Group(),hx=.13-i*.061;
+        hip.position.set(hx,.142,side*.075);body.add(hip);
+        const k=[.103-i*.071,.081,side*(.112+i*.006)];
+        const a=[.168-i*.102,-.085,side*(.21+i*.009)];
+        const toe=[.195-i*.115,-.14,side*(.263+i*.006)];
+        const thick=(.020+stage*.002)*(1-i*.055);
+        link(hip,[0,0,0],k,thick,thick*.75,m1);
+        const knee=new T.Group();knee.position.set(...k);hip.add(knee);
+        ell(knee,[0,0,0],[thick*.95,thick*.85,thick*.95],jointMat);
+        const ak=a.map((x,j)=>x-k[j]);
+        link(knee,[0,0,0],ak,thick*.78,thick*.46,m1);
+        const ankle=new T.Group();ankle.position.set(...ak);knee.add(ankle);
+        ell(ankle,[0,0,0],[thick*.54,thick*.54,thick*.54],jointMat);
+        const end=toe.map((x,j)=>x-a[j]);
+        link(ankle,[0,0,0],end,thick*.47,.0038,fangMat);
+        // Amber-brown band at the knee; short sparse bristles along the upper link.
+        const band=k.map(x=>x*.69);
+        ell(hip,band,[thick*.78,thick*.91,thick*.78],jointMat);
+        if(stage>=1)for(const frac of [.35,.64]){
+          const at=k.map(x=>x*frac);
+          link(hip,at,[at[0]-.011,at[1]+.023,at[2]+side*.009],.003,.0008,jointMat);
+        }
+        hip.userData.phase=i*Math.PI*.8+(side>0?Math.PI:0);legs.push(hip);
+        joints.push({hip,knee,ankle,side,phase:hip.userData.phase});
+      }
+    }
+    root.scale.setScalar(1+stage*.12);
+    root.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+    return {root,body,legs,wings,mats:[m1,m2,jointMat,fangMat,eyeMat,glintMat],glowBase,
+      emissiveBase:m1.emissive.clone(),spiderRig:{joints}};
+  }
+  /* SPIDER_V2_END */
   function buildBug(look, stage) {
+    /* SPIDER_V2_DISPATCH */ if (look === SW.SPECIES.spider.look) return buildSpiderV2(look, stage);
     /* SCORPION_V2_DISPATCH */ if (look === SW.SPECIES.scorpion.look) return buildScorpionV2(look, stage);
     const p = look.parts, root = new T.Group(), body = new T.Group(); root.add(body);
     const m1 = new T.MeshStandardMaterial({ color: col(look.c1), roughness: p.shell ? 0.22 : 0.42, metalness: p.shell ? 0.45 : 0.12 });
@@ -1113,6 +1207,18 @@ function makeG3() {
   }
   /* SCORPION_COMBAT_POSE_END */
   function animateIdle(b, t, speed = 1) {
+    /* SPIDER_V2_IDLE_BEGIN */
+    if(b.spiderRig){
+      b.body.position.y=reduced?0:Math.sin(t*3.1)*.0035;
+      for(const j of b.spiderRig.joints){
+        const q=reduced?0:Math.sin(t*4.5*speed+j.phase);
+        j.hip.rotation.y=q*.075;
+        j.knee.rotation.x=j.side*q*.055;
+        j.ankle.rotation.x=-j.side*q*.035;
+      }
+      return;
+    }
+    /* SPIDER_V2_IDLE_END */
     /* SCORPION_V2_IDLE_BEGIN */
     if (b.scorpionRig) {
       b.scorpionRig.tail.rotation.z = reduced ? 0 : Math.sin(t * 2.2) * 0.045;
