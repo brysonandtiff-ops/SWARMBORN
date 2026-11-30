@@ -36,6 +36,12 @@ jobs:
           /tmp/swarmborn-qa/bin/python -m playwright install --with-deps chromium
       - name: Real browser, WebGL and offline persistence
         run: /tmp/swarmborn-qa/bin/python tests/pwa-browser.py
+      - name: Install and verify free video decoder tooling
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
       - name: Real individual combat animation sessions and decode checks
         run: /tmp/swarmborn-qa/bin/python tests/scorpion-animation-browser.py
       - name: Record proof scope
