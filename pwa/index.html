@@ -900,7 +900,7 @@ function makeG3() {
       parent.add(mesh); return mesh;
     };
     root.userData.modelId = 'scorpion-v2';
-    const legs = [], wings = [], fingers = [];
+    const legs = [], wings = [], fingers = [], hands = [];
     // Continuous low cephalothorax and abdomen, with overlapping dorsal armour.
     ell(body, [-0.13, 0.148, 0], [0.22, 0.055, 0.089], m2);
     ell(body, [0.045, 0.168, 0], [0.143, 0.073, 0.104], m1);
@@ -934,7 +934,7 @@ function makeG3() {
       link(body, shoulder, elbow, 0.034, 0.024, m1);
       ell(body, elbow, [0.027, 0.025, 0.027], ridge);
       link(body, elbow, wrist, 0.026, 0.020, m1);
-      const hand = new T.Group(); hand.position.set(...wrist); body.add(hand);
+      const hand = new T.Group(); hand.position.set(...wrist); body.add(hand); hands.push(hand);
       const extra = 1 + stage * 0.08; hand.scale.setScalar(extra);
       ell(hand, [0.043, 0, 0], [0.061, 0.035, 0.052], m1);
       ell(hand, [0.032, 0.026, 0], [0.042, 0.012, 0.033], ridge);
@@ -961,12 +961,29 @@ function makeG3() {
     ell(tail, [0.070,0.30,0], [0.047,0.036,0.032], ridge);
     link(tail, [0.091,0.287,0], [0.115,0.247,0], 0.020, 0.010, m2);
     link(tail, [0.115,0.247,0], [0.102,0.212,0], 0.010, 0.001, m2);
+    /* SCORPION_COMBAT_CHAIN_BEGIN */
+    // Reparent the existing meshes into a connected hinge chain. At zero rotation,
+    // every mesh retains its original V2 world transform and triangle count.
+    const tailMeshes = tail.children.slice(), tailJoints = [];
+    let parent = tail;
+    for (let i = 0; i < 5; i++) {
+      const pivot = new T.Group(), p = V(...points[i]);
+      pivot.position.copy(p);
+      if (i) pivot.position.sub(V(...points[i-1]));
+      parent.add(pivot); tailJoints.push(pivot);
+      const stop = i === 4 ? tailMeshes.length : i * 2 + 2;
+      for (let j = i * 2; j < stop; j++) {
+        const mesh = tailMeshes[j]; pivot.add(mesh); mesh.position.sub(p);
+      }
+      parent = pivot;
+    }
+    /* SCORPION_COMBAT_CHAIN_END */
     if (stage >= 1) for (const x of [-0.09,-0.16,-0.23]) for (const z of [-1,1])
       link(body, [x,0.206,z*0.075], [x-0.012,0.248,z*0.087], 0.012, 0.001, ridge);
     root.scale.setScalar(1 + stage * 0.12);
     root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return { root, body, legs, wings, mats: [m1,m2,ridge,eyes], glowBase,
-      emissiveBase: m1.emissive.clone(), scorpionRig: { tail, fingers } };
+      emissiveBase: m1.emissive.clone(), scorpionRig: { tail, fingers, hands, tailJoints } };
   }
   /* SCORPION_V2_END */
   function buildBug(look, stage) {
@@ -1067,10 +1084,39 @@ function makeG3() {
     return { root, body, legs, wings, mats: [m1, m2], glowBase, emissiveBase: m1.emissive.clone() };
   }
 
+  /* SCORPION_COMBAT_POSE_BEGIN */
+  const SCORPION_CLIPS = Object.freeze({ lunge: 380, special: 640, guard: 1100, win: 1500 });
+  // Keyframed visual-only poses. x/y offsets are in arena units; angles in radians.
+  // Each clip starts and ends at rest, with separate wind-up, action and recovery.
+  function scorpionPose(kind, q, calm = false) {
+    const zero = { x:0, y:0, tail:0, bend:0, pinch:0, lift:0 };
+    if (calm || !Number.isFinite(q) || q <= 0 || q >= 1) return zero;
+    const keys = {
+      lunge: [[0,0,0,0,0,0,0],[.22,-.08,0,.12,0,-.24,.06],[.48,.48,.015,-.08,0,.40,.025],[.65,.35,0,0,0,.26,0],[1,0,0,0,0,0,0]],
+      special: [[0,0,0,0,0,0,0],[.24,-.10,.01,.20,.12,-.08,.03],[.50,.56,.055,-1.08,-.19,.18,0],[.68,.38,.02,-.65,-.12,.10,0],[1,0,0,0,0,0,0]],
+      guard: [[0,0,0,0,0,0,0],[.20,-.09,0,.24,.12,.25,-.16],[.76,-.09,0,.24,.12,.25,-.16],[1,0,0,0,0,0,0]],
+      win: [[0,0,0,0,0,0,0],[.23,0,.04,.18,.06,-.19,.43],[.44,0,.015,.03,0,.25,.25],[.67,0,.04,.18,.06,-.19,.43],[1,0,0,0,0,0,0]]
+    }[kind];
+    if (!keys) return zero;
+    let i=1; while (keys[i][0]<q) i++;
+    const a=keys[i-1], b=keys[i], u=(q-a[0])/(b[0]-a[0]), e=u*u*(3-2*u);
+    const v=a.slice(1).map((x,j)=>x+(b[j+1]-x)*e);
+    return {x:v[0],y:v[1],tail:v[2],bend:v[3],pinch:v[4],lift:v[5]};
+  }
+  function applyScorpionPose(b, pose) {
+    if (!b.scorpionRig) return;
+    const r=b.scorpionRig;
+    r.tail.rotation.z += pose.tail;
+    for (const [i,joint] of r.tailJoints.entries()) joint.rotation.z=pose.bend*(i===0?.35:1);
+    for (const f of r.fingers) f.pivot.rotation.y += f.side*pose.pinch;
+    for (const hand of r.hands) hand.rotation.z=pose.lift;
+  }
+  /* SCORPION_COMBAT_POSE_END */
   function animateIdle(b, t, speed = 1) {
     /* SCORPION_V2_IDLE_BEGIN */
     if (b.scorpionRig) {
       b.scorpionRig.tail.rotation.z = reduced ? 0 : Math.sin(t * 2.2) * 0.045;
+      /* SCORPION_COMBAT_RESET */ for (const j of b.scorpionRig.tailJoints) j.rotation.z=0; for (const h of b.scorpionRig.hands) h.rotation.z=0;
       for (const f of b.scorpionRig.fingers)
         f.pivot.rotation.y = f.side * (0.10 + (reduced ? 0 : Math.sin(t * 3 + f.phase) * 0.09));
     }
@@ -1260,18 +1306,27 @@ function makeG3() {
         const F = R.fighters[s]; if (!F) continue;
         const b = F.b; let ox = 0, oy = 0, oz = 0, flash = 0, rotX = 0, spin = 0;
         F.anims = F.anims.filter((a) => now - a.t0 < a.dur);
+        /* SCORPION_COMBAT_ACTIVE */ let scorpionAction = null;
         for (const a of F.anims) {
           const q = (now - a.t0) / a.dur, sn = Math.sin(Math.PI * q);
+          /* SCORPION_COMBAT_FRAME_BEGIN */
+          if (b.scorpionRig && Object.prototype.hasOwnProperty.call(SCORPION_CLIPS,a.kind)) {
+            if (!F.dead && (!scorpionAction || a.t0 >= scorpionAction.t0)) scorpionAction={t0:a.t0,pose:scorpionPose(a.kind,q,reduced)};
+            continue;
+          }
+          /* SCORPION_COMBAT_FRAME_END */
           if (a.kind === 'lunge') ox += F.dir * 0.55 * sn;
           else if (a.kind === 'hit') { ox -= F.dir * 0.16 * sn; flash = Math.max(flash, 1 - q); }
           else if (a.kind === 'special') { oy += 0.28 * sn; ox += F.dir * 0.5 * Math.sin(Math.PI * Math.min(1, q * 1.4)); spin = q < 0.5 ? 0 : 0; }
           else if (a.kind === 'dodge') oz += 0.32 * sn;
           else if (a.kind === 'win') oy += Math.abs(Math.sin((now - a.t0) / 160)) * 0.1;
         }
+        /* SCORPION_COMBAT_OFFSET */ if (scorpionAction) { ox += F.dir*scorpionAction.pose.x; oy += scorpionAction.pose.y; }
         if (F.dead) { F.deadT = F.deadT || now; rotX = Math.min(1, (now - F.deadT) / DUR.die) * Math.PI; }
         b.root.position.set(F.home.x + ox, F.home.y + oy + (F.dead ? Math.sin(rotX) * 0.15 + (rotX / Math.PI) * 0.3 : 0), F.home.z + oz);
         b.root.rotation.set(rotX, F.baseRotY + spin, 0);
         animateIdle(b, t, F.dead ? 3 : 1);
+        /* SCORPION_COMBAT_APPLY */ if (scorpionAction) applyScorpionPose(b,scorpionAction.pose);
         if (F.dead) for (const lg of b.legs) lg.rotation.y = Math.sin(t * 14 + lg.userData.phase) * 0.35;
         const m = b.mats[0];
         if (flash > 0) { m.emissive.setRGB(1, 0.15, 0.1); m.emissiveIntensity = flash * 0.9; }
@@ -1297,7 +1352,7 @@ function makeG3() {
       if (!R || !R.fighters || !R.fighters[side]) return;
       const F = R.fighters[side];
       if (kind === 'die') { F.dead = true; return; }
-      F.anims.push({ kind, t0: performance.now(), dur: DUR[kind] || 400 });
+      /* SCORPION_COMBAT_DURATION */ F.anims.push({ kind, t0: performance.now(), dur: (F.b.scorpionRig && SCORPION_CLIPS[kind]) || DUR[kind] || 400 });
       const at = F.b.root.position.clone().add(V(F.dir * 0.2, 0.3, 0));
       if (kind === 'special') setTimeout(() => R && R.particles.burst(at.add(V(F.dir * 0.5, 0, 0)), TYPE_COL[F.type] || '#ffd27a', 30, 0.8, 1.1), 200);
       if (kind === 'hit') R.particles.burst(F.b.root.position.clone().add(V(0, 0.3, 0)), '#ffcf8a', 10, 0.5, 0.7);
