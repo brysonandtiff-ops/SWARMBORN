@@ -15,6 +15,17 @@ for (const id of ['engine','scene3d','ui']) {
   const extract = s=>s.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)<\\/script>'))[1];
   let actual = extract(app);
   if (id === 'scene3d') {
+    const parent = require('node:child_process').execFileSync('git',['show','d7e928b53d18f4d0da68b78f135803a9987c5c23:pwa/index.html'],{cwd:root,encoding:'utf8'});
+    const reverse = t=>t.replace("const legs = [], wings = [], fingers = [], hands = [];","const legs = [], wings = [], fingers = [];")
+      .replace("body.add(hand); hands.push(hand);","body.add(hand);")
+      .replace("scorpionRig: { tail, fingers, hands, tailJoints }","scorpionRig: { tail, fingers }")
+      .replace(/^    \/\* SCORPION_COMBAT_CHAIN_BEGIN \*\/[\s\S]*?^    \/\* SCORPION_COMBAT_CHAIN_END \*\/\n/m,"")
+      .replace(/^  \/\* SCORPION_COMBAT_POSE_BEGIN \*\/[\s\S]*?^  \/\* SCORPION_COMBAT_POSE_END \*\/\n/m,"")
+      .replace(/^          \/\* SCORPION_COMBAT_FRAME_BEGIN \*\/[\s\S]*?^          \/\* SCORPION_COMBAT_FRAME_END \*\/\n/m,"")
+      .replace(/^ *\/\* SCORPION_COMBAT_(RESET|ACTIVE|OFFSET|APPLY) \*\/.*\n/gm,"")
+      .replace("/* SCORPION_COMBAT_DURATION */ F.anims.push({ kind, t0: performance.now(), dur: (F.b.scorpionRig && SCORPION_CLIPS[kind]) || DUR[kind] || 400 });","F.anims.push({ kind, t0: performance.now(), dur: DUR[kind] || 400 });");
+    actual=reverse(actual);
+    assert.equal(actual,extract(parent,'scene3d'),'Animation-only change relative to Scorpion V2');
     assert.equal((actual.match(/\/\* SCORPION_V2_BEGIN \*\//g)||[]).length,1);
     actual = actual.replace(/^  \/\* SCORPION_V2_BEGIN \*\/[\s\S]*?^  \/\* SCORPION_V2_END \*\/\n/m,'')
       .replace(/^    \/\* SCORPION_V2_DISPATCH \*\/.*\n/m,'')
