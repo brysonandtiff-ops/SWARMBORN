@@ -15,6 +15,12 @@ for (const id of ['engine','scene3d','ui']) {
   const extract = s=>s.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)<\\/script>'))[1];
   let actual = extract(app);
   if (id === 'scene3d') {
+    const spiderParent = require('node:child_process').execFileSync('git',['show','f80e403b7e3ef0726b367bd1a42119ac7bc3e06d:pwa/index.html'],{cwd:root,encoding:'utf8'});
+    assert.equal((actual.match(/\/\* SPIDER_V2_BEGIN \*\//g)||[]).length,1);
+    actual=actual.replace(/^  \/\* SPIDER_V2_BEGIN \*\/[\s\S]*?^  \/\* SPIDER_V2_END \*\/\n/m,'')
+      .replace(/^    \/\* SPIDER_V2_DISPATCH \*\/.*\n/m,'')
+      .replace(/^    \/\* SPIDER_V2_IDLE_BEGIN \*\/[\s\S]*?^    \/\* SPIDER_V2_IDLE_END \*\/\n/m,'');
+    assert.equal(actual,extract(spiderParent,'scene3d'),'Spider-only source scope');
     const parent = require('node:child_process').execFileSync('git',['show','d7e928b53d18f4d0da68b78f135803a9987c5c23:pwa/index.html'],{cwd:root,encoding:'utf8'});
     const reverse = t=>t.replace("const legs = [], wings = [], fingers = [], hands = [];","const legs = [], wings = [], fingers = [];")
       .replace("body.add(hand); hands.push(hand);","body.add(hand);")
