@@ -4,6 +4,8 @@ A phone-first insect arena game built from the whiteboard designs. It's one self
 
 **3D terrarium:** fights take place inside a 3D glass terrarium on a wooden table, lit by an overhead lamp. Each biome has its own tank: Garden, Desert (Salt Flats), Cave, and an Aquarium used for Chaos mode. Bugs are modelled from real anatomy: segmented bodies, jointed legs that walk, compound eyes, scorpion tails and claws, spider hair, beetle wing-cases. A camera director cuts to close-ups for specials, wind-ups, ultimates and knockouts. The camera flies in from the room, and you can drag to look around. Bugs are 3D models generated from their body parts, so hybrids mix parts too. Bugs also spin on a 3D turntable on the Arena and bug detail screens. This uses three.js r128 (WebGL) from cdnjs. If WebGL or the CDN isn't available, the game falls back to the flat 2D art automatically.
 
+`SWARMBORN.html` is the owner-supplied baseline copy of the game, kept unchanged. `index.html` is the current version.
+
 **Other name ideas:** Chitin Clash · Brood Arena · Splice & Sting · Exo Arena. To rename, change the `<title>` and the two `SWARM<b>BORN</b>` brand spots in `index.html`.
 
 ## How to play
