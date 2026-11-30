@@ -2456,8 +2456,8 @@ const Timing = (() => {
         if (perfect) { Sfx.play('level'); buzz(20); }
         setTimeout(() => { el.remove(); resolve(perfect); }, perfect ? 380 : 220);
       };
-      // A tap counts as Perfect when the ring is gold on screen, so slow frames never cheat the player.
-      active = { hit() { const dt = performance.now() - t0; if (dt < 120) return; const hot = el.classList.contains('hot'); finish(hot, hot ? 'PERFECT!' : dt < HIT ? 'Early' : 'Late'); } };
+      // Perfect if the ring looked gold on screen or the tap landed in the gold window, so slow frames never cheat the player.
+      active = { hit() { const dt = performance.now() - t0; if (dt < 120) return; const ok = el.classList.contains('hot') || Math.abs(dt - HIT) <= WIN; finish(ok, ok ? 'PERFECT!' : dt < HIT ? 'Early' : 'Late'); } };
       const tick = (now) => {
         if (done) return;
         if (BT !== bt) { done = true; active = null; el.remove(); return resolve(false); }

@@ -27,8 +27,19 @@ async function step(name, fn) {
 }
 const assert = (c, m) => { if (!c) throw new Error(m); };
 
-const launchArgs = BROWSER === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {};
+const launchArgs = BROWSER === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }
+  : BROWSER === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } : {};
 const browser = await pw[BROWSER].launch(launchArgs);
+// Does this browser build have WebGL at all? Without it the game must (and does) run in 2D,
+// so 3D-only checks are reported as skipped instead of failing the run.
+const HAS_GL = await (async () => {
+  const pg = await browser.newPage();
+  const ok = await pg.evaluate(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } });
+  await pg.close(); return ok;
+})();
+const CAN_3D = HAS_GL && !!THREE_PATH;
+if (!HAS_GL) console.log(`note: ${BROWSER} has no WebGL here; 3D-only steps are skipped and the 2D fallback is checked instead`);
+const skip = (name, why) => { results.push(`skip ${name} (${why})`); console.log(results[results.length - 1]); };
 const phone = pw.devices['iPhone 13'];
 const isMobileCapable = BROWSER !== 'firefox'; // Firefox has no isMobile emulation
 
@@ -87,7 +98,7 @@ await step('full playthrough on phone (all modes)', async () => {
   const { ctx, page, errors } = await open();
   await shot(page, '01-onboard');
   await onboard(page);
-  if (THREE_PATH) assert(await page.evaluate(() => window.G3.ok), '3D should be ready');
+  if (CAN_3D) assert(await page.evaluate(() => window.G3.ok), '3D should be ready');
   await page.click('#quickBtn'); await page.waitForTimeout(1500); await shot(page, '02-battle');
   await fight(page); await shot(page, '03-end'); await page.click('#doneBtn');
   for (let i = 0; i < 4; i++) { await page.click('#quickBtn'); await fight(page); await page.click('#doneBtn'); }
@@ -126,9 +137,10 @@ await step('battle v2: tutorial wind-up + perfect guard, timing ring, ultimate',
   const { ctx, page, errors } = await open({ settings: { speed: 'fast', sound: false, timing: true } });
   await page.fill('#pname', 'Coach'); await page.click('.starter[data-sp="scorpion"]'); await page.click('#startBtn');
   await page.waitForSelector('#moves .move.glow[data-m="strike"]');
+  await page.evaluate(() => { window.__armRing = new Promise((resolve) => { const mo = new MutationObserver(() => { if (document.querySelector('.qte')) { mo.disconnect(); setTimeout(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); }, 760); } }); mo.observe(document.body, { childList: true, subtree: true }); }); });
   await page.click('#moves [data-m="strike"]');
-  // press inside the same frame the ring turns gold (the test harness is too slow for a human-style press)
-  await page.waitForFunction(() => { if (document.querySelector('.qte.hot')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); return true; } return false; }, null, { polling: 'raf', timeout: 5000 });
+  // press at the gold moment, timed from when the ring appears (the test harness is too slow for a human-style press)
+  await page.evaluate(() => window.__armRing);
   await page.waitForSelector('.qte.perfect', { timeout: 2000 });
   await page.waitForSelector('#hud-e .c-wind', { timeout: 8000 });
   await page.waitForSelector('.hint.warn', { timeout: 8000 }); // shown once the turn finishes
@@ -153,7 +165,10 @@ await step('2D fallback when three.js is blocked', async () => {
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 
-if (THREE_PATH) {
+if (!CAN_3D) {
+  skip('slow CDN: boots in 2D, upgrades to 3D', HAS_GL ? 'no three.js' : 'no WebGL');
+  skip('WebGL context loss mid-fight falls back to 2D', HAS_GL ? 'no three.js' : 'no WebGL');
+} else {
   await step('slow CDN: boots in 2D, upgrades to 3D', async () => {
     const { ctx, page, errors } = await open({ delay: 2500 });
     assert(await page.isVisible('#startBtn'), 'page usable before three.js arrives');
@@ -227,5 +242,6 @@ await step('iPad layout has no overflow', async () => {
 });
 
 await browser.close();
-console.log(`\n${BROWSER}: ${results.length - failed}/${results.length} passed${THREE_PATH ? '' : ' (3D steps skipped: no three.js)'}`);
+const skipped = results.filter((r) => r.startsWith('skip')).length;
+console.log(`\n${BROWSER}: ${results.length - failed - skipped}/${results.length - skipped} passed${skipped ? `, ${skipped} skipped (${HAS_GL ? 'no three.js' : 'no WebGL'})` : ''}`);
 process.exit(failed ? 1 : 0);
