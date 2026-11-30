@@ -1,7 +1,7 @@
 name: SWARMBORN PWA browser gate
 on:
   pull_request:
-    branches: [sire/scorpion-v2]
+    branches: [sire/scorpion-combat-animation]
     types: [opened, synchronize, reopened]
 permissions:
   contents: read
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   pwa:
-    if: ${{ github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'sire/scorpion-combat-animation' }}
+    if: ${{ github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'sire/spider-v2' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -26,6 +26,7 @@ jobs:
           node tests/pwa-static.cjs
           node tests/scorpion-model.cjs
           node tests/scorpion-animation.cjs
+          node tests/spider-model.cjs
           node tests/logic-tests.cjs pwa/index.html
           node --check pwa/sw.js
           node --check pwa/register.js
@@ -44,6 +45,8 @@ jobs:
           ffprobe -version
       - name: Real individual combat animation sessions and decode checks
         run: /tmp/swarmborn-qa/bin/python tests/scorpion-animation-browser.py
+      - name: Real Spider V2 before and after and offline combat
+        run: /tmp/swarmborn-qa/bin/python tests/spider-browser.py
       - name: Record proof scope
         if: always()
         run: |
