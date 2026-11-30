@@ -45,7 +45,7 @@ const still=calm.buildBug(look,0);calm.animateIdle(still,1);assert.equal(still.s
 console.log('PASS reduced-motion tail and pincer idle');
 let checked=0;
 function unchanged(l,stage){const a=old.buildBug(l,stage),b=now.buildBug(l,stage);assert.deepEqual(meshStats(a),meshStats(b));assert(!b.scorpionRig);dispose(a);dispose(b);checked++}
-for(const id of SW.SPECIES_IDS)if(id!=='scorpion')for(let s=0;s<3;s++)unchanged(SW.SPECIES[id].look,s);
+for(const id of SW.SPECIES_IDS)if(id!=='scorpion'&&id!=='spider')for(let s=0;s<3;s++)unchanged(SW.SPECIES[id].look,s);
 for(const a of SW.SPECIES_IDS)for(const b of SW.SPECIES_IDS)unchanged(SW.bugLook(SW.splice(SW.makeBug(a),SW.makeBug(b))),0);
-assert.equal(checked,105);
-console.log('PASS all 24 other evolution forms and 81 ordered hybrid shapes unchanged');
+assert.equal(checked,102);
+console.log('PASS all 21 untouched evolution forms and 81 ordered hybrid shapes unchanged (Spider V2 checked separately)');
