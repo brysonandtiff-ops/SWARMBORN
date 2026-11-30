@@ -1,0 +1,7 @@
+# SWARMBORN Scorpion V2 — review candidate
+
+Work order: SWARMBORN-SCORPION-V2-20261130. Executor: ChatGPT with authenticated GitHub connector and public runner. Existing master: AXIOM G.A.I.S.; game route: HORIZON (live S.I.R.E. dispatch not verified). Base: c9905588ceae5d74c9fce3285ea9f98168d687fc.
+
+Scope: pure scorpion species visual model at all three evolution stages. Original amber/brown palette, existing scene, camera, game logic, sprites, UI and saves unchanged. Hybrid geometry unchanged. V2 adds continuous flattened carapace and dorsal plates, eight segmented legs, hooked opposing claw fingers and five connected tail segments with stinger. Tail/pincer idle pivots respect reduced motion. Procedural joint groups, not a Blender skeletal rig; no new strike-specific clip yet. Owner visual approval required before promotion. No engine migration.
+
+Tests: exact script preservation outside marked scorpion region; original game-logic suite; actual Three.js geometry tests (three stages, bounds/triangle cap, 24 other forms and 81 hybrids, idle motion); genuine Chromium online/offline game gate; matching-camera before/after screenshots with explicitly synthetic QA save. Test execution pending until actual runner results. Physical phone performance, WebGL GPU compatibility, full attack animation and independent art review remain HOLD. Original source and previous PWA candidate unchanged. Rollback: close draft PR; use pinned base c9905588ceae5d74c9fce3285ea9f98168d687fc. No deploy, merge or paid storage.

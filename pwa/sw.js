@@ -1,6 +1,6 @@
 'use strict';
 const PREFIX = 'swarmborn-pwa:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2-scorpion';
 const CORE = [
   './index.html', './manifest.webmanifest', './register.js', './fonts.css',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',
