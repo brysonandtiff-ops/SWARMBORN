@@ -876,7 +876,101 @@ function makeG3() {
     c.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
     return c;
   }
+  /* SCORPION_V2_BEGIN */
+  // Species-specific, lightweight procedural rig. Retain the original colour identity.
+  function buildScorpionV2(look, stage) {
+    const root = new T.Group(), body = new T.Group(); root.add(body);
+    const m1 = new T.MeshStandardMaterial({ color: col(look.c1), roughness: 0.34, metalness: 0.16 });
+    const m2 = new T.MeshStandardMaterial({ color: col(look.c2), roughness: 0.53, metalness: 0.08 });
+    const ridge = new T.MeshStandardMaterial({ color: col(look.c1).lerp(col(look.c2), 0.22), roughness: 0.41, metalness: 0.12 });
+    const eyes = new T.MeshStandardMaterial({ color: 0x080503, roughness: 0.13, metalness: 0.18 });
+    const glowBase = stage >= 2 ? 0.22 : 0;
+    m1.emissive = col(stage >= 2 ? look.c2 : '#000000'); m1.emissiveIntensity = glowBase;
+    const ball = new T.SphereGeometry(1, 12, 8);
+    const ell = (parent, at, size, mat) => {
+      const mesh = new T.Mesh(ball, mat);
+      mesh.position.set(...at); mesh.scale.set(...size); parent.add(mesh); return mesh;
+    };
+    // Tapered links deliberately overlap their joint centres: no floating tail beads.
+    const link = (parent, a, b, ra, rb, mat) => {
+      const start = V(...a), end = V(...b), d = end.clone().sub(start);
+      const mesh = new T.Mesh(new T.CylinderGeometry(rb, ra, d.length() + 0.003, 10, 1), mat);
+      mesh.position.copy(start).addScaledVector(d, 0.5);
+      mesh.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+      parent.add(mesh); return mesh;
+    };
+    root.userData.modelId = 'scorpion-v2';
+    const legs = [], wings = [], fingers = [];
+    // Continuous low cephalothorax and abdomen, with overlapping dorsal armour.
+    ell(body, [-0.13, 0.148, 0], [0.22, 0.055, 0.089], m2);
+    ell(body, [0.045, 0.168, 0], [0.143, 0.073, 0.104], m1);
+    ell(body, [0.10, 0.202, 0], [0.075, 0.036, 0.086], ridge);
+    for (let i = 0; i < 5; i++) {
+      const x = -0.065 - i * 0.05, w = 0.117 - i * 0.012, h = 0.073 - i * 0.006;
+      ell(body, [x, 0.164, 0], [0.053, h, w], i % 2 ? ridge : m1);
+      ell(body, [x - 0.011, 0.164 + h * 0.74, 0], [0.020, 0.012, w * 0.68], m1);
+    }
+    ell(body, [0.132, 0.228, 0], [0.029, 0.014, 0.023], m2);
+    for (const z of [-1, 1]) {
+      ell(body, [0.141, 0.236, z * 0.014], [0.009, 0.007, 0.008], eyes);
+      for (let i = 0; i < 2; i++) ell(body, [0.132 + i * 0.019, 0.192, z * 0.085], [0.007, 0.006, 0.006], eyes);
+      ell(body, [0.184, 0.145, z * 0.023], [0.033, 0.018, 0.018], m2);
+      // Four independently pivoted walking legs per side with real knee and ankle joints.
+      for (let i = 0; i < 4; i++) {
+        const g = new T.Group(), hx = 0.075 - i * 0.055;
+        g.position.set(hx, 0.155, z * 0.072); body.add(g);
+        const hip = [0, 0, 0], knee = [0.09 - i * 0.056, 0.053, z * 0.103],
+          ankle = [0.155 - i * 0.096, -0.121, z * 0.20], toe = [0.17 - i * 0.10, -0.154, z * 0.225];
+        link(g, hip, knee, 0.021, 0.014, m1);
+        ell(g, knee, [0.017, 0.017, 0.017], ridge);
+        link(g, knee, ankle, 0.016, 0.008, m1);
+        ell(g, ankle, [0.009, 0.009, 0.009], m2);
+        link(g, ankle, toe, 0.008, 0.003, m2);
+        g.userData.phase = i * 2.1 + (z > 0 ? 0 : Math.PI); legs.push(g);
+      }
+      // Pedipalps: elbow, wrist, flattened palm and two hooked opposing fingers.
+      const shoulder = [0.123, 0.163, z * 0.073], elbow = [0.224, 0.158, z * 0.173],
+        wrist = [0.306, 0.163, z * 0.127];
+      link(body, shoulder, elbow, 0.034, 0.024, m1);
+      ell(body, elbow, [0.027, 0.025, 0.027], ridge);
+      link(body, elbow, wrist, 0.026, 0.020, m1);
+      const hand = new T.Group(); hand.position.set(...wrist); body.add(hand);
+      const extra = 1 + stage * 0.08; hand.scale.setScalar(extra);
+      ell(hand, [0.043, 0, 0], [0.061, 0.035, 0.052], m1);
+      ell(hand, [0.032, 0.026, 0], [0.042, 0.012, 0.033], ridge);
+      for (const side of [-1, 1]) {
+        const pivot = new T.Group(); pivot.position.set(0.077, 0, side * 0.032);
+        hand.add(pivot);
+        const a = [0, 0, 0], b = [0.054, 0.002, side * 0.028], c = [0.094, 0.003, -side * 0.016];
+        ell(pivot, a, [0.023, 0.022, 0.021], ridge);
+        link(pivot, a, b, 0.022, 0.014, m1);
+        link(pivot, b, c, 0.014, 0.002, m2);
+        fingers.push({ pivot, side, phase: z > 0 ? 0 : 1.7 });
+      }
+    }
+    // Five overlapping tapered metasomal segments, venom bulb and hooked stinger.
+    const tail = new T.Group(); tail.position.set(-0.292, 0.17, 0); body.add(tail);
+    const points = [[0,0,0],[-0.077,0.047,0],[-0.143,0.137,0],
+      [-0.135,0.25,0],[-0.058,0.324,0],[0.040,0.322,0]];
+    const radii = [0.052,0.045,0.041,0.038,0.034,0.030];
+    for (let i = 0; i < 5; i++) {
+      const a = points[i], b = points[i+1], r = radii[i], r2 = radii[i+1];
+      link(tail, a, b, r, r2, i % 2 ? ridge : m1);
+      ell(tail, b, [r2 * 1.04, r2 * 1.04, r2 * 1.04], m1);
+    }
+    ell(tail, [0.070,0.30,0], [0.047,0.036,0.032], ridge);
+    link(tail, [0.091,0.287,0], [0.115,0.247,0], 0.020, 0.010, m2);
+    link(tail, [0.115,0.247,0], [0.102,0.212,0], 0.010, 0.001, m2);
+    if (stage >= 1) for (const x of [-0.09,-0.16,-0.23]) for (const z of [-1,1])
+      link(body, [x,0.206,z*0.075], [x-0.012,0.248,z*0.087], 0.012, 0.001, ridge);
+    root.scale.setScalar(1 + stage * 0.12);
+    root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    return { root, body, legs, wings, mats: [m1,m2,ridge,eyes], glowBase,
+      emissiveBase: m1.emissive.clone(), scorpionRig: { tail, fingers } };
+  }
+  /* SCORPION_V2_END */
   function buildBug(look, stage) {
+    /* SCORPION_V2_DISPATCH */ if (look === SW.SPECIES.scorpion.look) return buildScorpionV2(look, stage);
     const p = look.parts, root = new T.Group(), body = new T.Group(); root.add(body);
     const m1 = new T.MeshStandardMaterial({ color: col(look.c1), roughness: p.shell ? 0.22 : 0.42, metalness: p.shell ? 0.45 : 0.12 });
     const m2 = new T.MeshStandardMaterial({ color: col(look.c2), roughness: 0.5, metalness: 0.1 });
@@ -974,6 +1068,13 @@ function makeG3() {
   }
 
   function animateIdle(b, t, speed = 1) {
+    /* SCORPION_V2_IDLE_BEGIN */
+    if (b.scorpionRig) {
+      b.scorpionRig.tail.rotation.z = reduced ? 0 : Math.sin(t * 2.2) * 0.045;
+      for (const f of b.scorpionRig.fingers)
+        f.pivot.rotation.y = f.side * (0.10 + (reduced ? 0 : Math.sin(t * 3 + f.phase) * 0.09));
+    }
+    /* SCORPION_V2_IDLE_END */
     b.body.position.y = Math.sin(t * 3.1) * 0.006;
     for (const lg of b.legs) lg.rotation.y = Math.sin(t * 5 * speed + lg.userData.phase) * 0.12;
     for (const w of b.wings) w.rotation.x = w.userData.z * (0.15 + Math.sin(t * 38) * 0.18);
