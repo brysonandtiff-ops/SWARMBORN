@@ -13,10 +13,17 @@ console.log('PASS original game blob');
 const app = read('pwa/index.html').toString('utf8');
 for (const id of ['engine','scene3d','ui']) {
   const extract = s=>s.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)<\\/script>'))[1];
-  assert.equal(extract(app),extract(original.toString('utf8')),id);
+  let actual = extract(app);
+  if (id === 'scene3d') {
+    assert.equal((actual.match(/\/\* SCORPION_V2_BEGIN \*\//g)||[]).length,1);
+    actual = actual.replace(/^  \/\* SCORPION_V2_BEGIN \*\/[\s\S]*?^  \/\* SCORPION_V2_END \*\/\n/m,'')
+      .replace(/^    \/\* SCORPION_V2_DISPATCH \*\/.*\n/m,'')
+      .replace(/^    \/\* SCORPION_V2_IDLE_BEGIN \*\/[\s\S]*?^    \/\* SCORPION_V2_IDLE_END \*\/\n/m,'');
+  }
+  assert.equal(actual,extract(original.toString('utf8')),id);
   new Function(extract(app));
 }
-console.log('PASS exact original game script bodies and syntax');
+console.log('PASS exact original game/UI scripts and unchanged scene outside isolated scorpion upgrade');
 const deps = JSON.parse(read('pwa/dependencies.json'));
 for (const dep of deps) assert.equal(blob(read(dep.destination)),dep.blob,dep.destination);
 assert.equal(deps.length,11);
