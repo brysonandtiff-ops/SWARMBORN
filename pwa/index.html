@@ -1024,11 +1024,17 @@ function makeG3() {
     }
     verts.push(...markPoint(markCenter,0));
     const corners=[[markW,0],[0,-markZ],[-markW,0],[0,markZ]];
+    const edge=[];
     for(let i=0;i<4;i++){
       const a=corners[i],b=corners[(i+1)%4];
-      for(let j=0;j<4;j++){const q=j/4;verts.push(...markPoint(markCenter+a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q));}
+      for(let j=0;j<4;j++){const q=j/4;edge.push([a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]);}
     }
+    for(let ring=1;ring<=4;ring++)for(const [x,z] of edge)verts.push(...markPoint(markCenter+x*ring/4,z*ring/4));
     for(let i=0;i<16;i++)indices.push(0,1+i,1+(i+1)%16);
+    for(let ring=1;ring<4;ring++)for(let i=0;i<16;i++){
+      const a=1+(ring-1)*16+i,b=1+(ring-1)*16+(i+1)%16,c=1+ring*16+i,d=1+ring*16+(i+1)%16;
+      indices.push(a,c,d,a,d,b);
+    }
     const mark=new T.BufferGeometry();mark.setAttribute('position',new T.Float32BufferAttribute(verts,3));mark.setIndex(indices);mark.computeVertexNormals();
     body.add(new T.Mesh(mark,m2));
     if(stage>=1)for(const side of [-1,1]){
