@@ -34,7 +34,7 @@ for(let stage=0;stage<3;stage++){
   assert.equal(b.root.userData.modelId,'scorpion-v2');
   assert.equal(b.legs.length,8);
   assert.equal(b.scorpionRig.fingers.length,4);
-  assert.equal(b.scorpionRig.tail.children.length,13);
+  let tailMeshCount=0; b.scorpionRig.tail.traverse(o=>{if(o.isMesh)tailMeshCount++}); assert.equal(tailMeshCount,13); assert.equal(b.scorpionRig.tailJoints.length,5);
   assert.equal(b.root.scale.x,1+stage*.12);
   assert(stats.triangles<=20000,'triangle budget');
   assert(stats.min[0]>=-.66 && stats.max[0]<=.72 && stats.min[1]>=-.03 && stats.max[1]<=.76 && stats.max[2]<=.43,'arena footprint');
