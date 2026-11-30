@@ -1,0 +1,171 @@
+{
+  "run_id": 46349255139,
+  "job_id": 141618721842,
+  "report": {
+    "commit": "f80e403b7e3ef0726b367bd1a42119ac7bc3e06d",
+    "sessions": [
+      {
+        "clip": "claw-snap",
+        "event": "lunge",
+        "nominal_ms": 380,
+        "observed_raf_interval_ms": 459.3,
+        "raf_samples": 7,
+        "video": "claw-snap-session.webm",
+        "screenshot": "claw-snap.png",
+        "video_probe": {
+          "duration_seconds": 6.16,
+          "width": 300,
+          "height": 554,
+          "decode": "PASS"
+        }
+      },
+      {
+        "clip": "tail-sting",
+        "event": "special",
+        "nominal_ms": 640,
+        "observed_raf_interval_ms": 693.8,
+        "raf_samples": 11,
+        "video": "tail-sting-session.webm",
+        "screenshot": "tail-sting.png",
+        "video_probe": {
+          "duration_seconds": 6.08,
+          "width": 300,
+          "height": 554,
+          "decode": "PASS"
+        }
+      },
+      {
+        "clip": "defensive-brace",
+        "event": "guard",
+        "nominal_ms": 1100,
+        "observed_raf_interval_ms": 1182.7,
+        "raf_samples": 19,
+        "video": "defensive-brace-session.webm",
+        "screenshot": "defensive-brace.png",
+        "video_probe": {
+          "duration_seconds": 4.96,
+          "width": 300,
+          "height": 554,
+          "decode": "PASS"
+        }
+      },
+      {
+        "clip": "victory",
+        "event": "win",
+        "nominal_ms": 1500,
+        "observed_raf_interval_ms": 1513.1,
+        "raf_samples": 28,
+        "video": "victory-session.webm",
+        "screenshot": "victory.png",
+        "video_probe": {
+          "duration_seconds": 9.8,
+          "width": 300,
+          "height": 554,
+          "decode": "PASS"
+        }
+      }
+    ],
+    "captures": [
+      {
+        "file": "claw-snap.png",
+        "bytes": 128506,
+        "sha256": "7a6b6b9aaa9c393bdc1e93601c5a0ac0bbfbe68fd87f518284ea617fd55b53d1"
+      },
+      {
+        "file": "claw-snap-session.webm",
+        "bytes": 459500,
+        "sha256": "fbdd17b20053f2fc43f473cd80d0660ccaf055dbc2ce5a8c2a62906709e666b2"
+      },
+      {
+        "file": "tail-sting.png",
+        "bytes": 126471,
+        "sha256": "e2c4c0da6ff25b5b5c8237333bf9d3b77c07b1ce41aba0a2c871bc94c1de6975"
+      },
+      {
+        "file": "tail-sting-session.webm",
+        "bytes": 479285,
+        "sha256": "1a6b961407616a32d269724cfc6f81cbf2e4f349c3e72e10067ed85a0e2c8cbc"
+      },
+      {
+        "file": "defensive-brace.png",
+        "bytes": 129016,
+        "sha256": "4a139169b3d9255144f7bd9d2eeb52be88d50124207bd2b1bdda910f11deeb59"
+      },
+      {
+        "file": "defensive-brace-session.webm",
+        "bytes": 368778,
+        "sha256": "a4cb4ab77803813d12ea910126b6a9ce2aec246c3e5fce600d6c383297382b19"
+      },
+      {
+        "file": "victory.png",
+        "bytes": 87677,
+        "sha256": "ae829dfd8b1e90a41747cfc635effb988535102bf9b319c6c9f0414fdce99571"
+      },
+      {
+        "file": "victory-session.webm",
+        "bytes": 784388,
+        "sha256": "e2d0f83d8d3fbaedfc23f16f20c372c0b8a226fd228b1afedb33183989e268fe"
+      }
+    ],
+    "scope": "Real Chromium mobile emulation, normal motion, actual UI moves, repeatable QA RNG, fast event pacing, low graphics, unedited full sessions. No physical device or independent semantic approval."
+  },
+  "recovered": [
+    {
+      "path": "claw-snap.png",
+      "size": 128506,
+      "digest": "7a6b6b9aaa9c393bdc1e93601c5a0ac0bbfbe68fd87f518284ea617fd55b53d1",
+      "target": "evidence/claw-snap.png",
+      "blob": "b6201ea8d81c1adbce9d2d7be67cb28520b34656"
+    },
+    {
+      "path": "claw-snap-session.webm",
+      "size": 459500,
+      "digest": "fbdd17b20053f2fc43f473cd80d0660ccaf055dbc2ce5a8c2a62906709e666b2",
+      "target": "evidence/claw-snap-session.webm",
+      "blob": "361db5a46481d632afb4db9c47f9f8ef298df2fb"
+    },
+    {
+      "path": "tail-sting.png",
+      "size": 126471,
+      "digest": "e2c4c0da6ff25b5b5c8237333bf9d3b77c07b1ce41aba0a2c871bc94c1de6975",
+      "target": "evidence/tail-sting.png",
+      "blob": "1992069e265d619675f7a2ea6c208bbbfa93c9bd"
+    },
+    {
+      "path": "tail-sting-session.webm",
+      "size": 479285,
+      "digest": "1a6b961407616a32d269724cfc6f81cbf2e4f349c3e72e10067ed85a0e2c8cbc",
+      "target": "evidence/tail-sting-session.webm",
+      "blob": "55a053c85dac97d9eae8c580d18158e75084e664"
+    },
+    {
+      "path": "defensive-brace.png",
+      "size": 129016,
+      "digest": "4a139169b3d9255144f7bd9d2eeb52be88d50124207bd2b1bdda910f11deeb59",
+      "target": "evidence/defensive-brace.png",
+      "blob": "0f2b34654351fa82d4236f6a325b5ced4c2ae093"
+    },
+    {
+      "path": "defensive-brace-session.webm",
+      "size": 368778,
+      "digest": "a4cb4ab77803813d12ea910126b6a9ce2aec246c3e5fce600d6c383297382b19",
+      "target": "evidence/defensive-brace-session.webm",
+      "blob": "151d8ddbb58d181f1b359ccc3a329d7315f43e25"
+    },
+    {
+      "path": "victory.png",
+      "size": 87677,
+      "digest": "ae829dfd8b1e90a41747cfc635effb988535102bf9b319c6c9f0414fdce99571",
+      "target": "evidence/victory.png",
+      "blob": "674740da849965eda278a21b4637e30330da23f7"
+    },
+    {
+      "path": "victory-session.webm",
+      "size": 784388,
+      "digest": "e2d0f83d8d3fbaedfc23f16f20c372c0b8a226fd228b1afedb33183989e268fe",
+      "target": "evidence/victory-session.webm",
+      "blob": "a0850471c5df65f8fedf831d0c56f11823e05216"
+    }
+  ],
+  "scope": "Eight original QA captures recovered from successful workflow logs and SHA-256 verified. Runner decoded all four unedited full browser recordings; independent visual playback review and phone performance are not established."
+}
