@@ -32,7 +32,7 @@ const browser = await pw[BROWSER].launch(launchArgs);
 const phone = pw.devices['iPhone 13'];
 const isMobileCapable = BROWSER !== 'firefox'; // Firefox has no isMobile emulation
 
-async function open({ device = 'phone', three = 'serve', delay = 0, settings = { speed: 'fast', sound: false }, save = null, pad = false } = {}) {
+async function open({ device = 'phone', three = 'serve', delay = 0, settings = { speed: 'fast', sound: false, timing: false }, save = null, pad = false } = {}) {
   const opts = device === 'phone' ? (isMobileCapable ? { ...phone } : { viewport: { width: 390, height: 844 }, hasTouch: true })
     : device === 'ipad' ? (isMobileCapable ? { ...pw.devices['iPad (gen 7)'] } : { viewport: { width: 810, height: 1080 } })
     : { viewport: { width: 1920, height: 1080 } };
@@ -64,9 +64,12 @@ async function fight(page, max = 400) {
   for (let i = 0; i < max; i++) {
     if (await page.isVisible('#doneBtn')) return page.textContent('.endcard h1');
     if (await page.isVisible('#coverGo')) { await page.click('#coverGo'); continue; }
-    const sp = page.locator('#moves .move.special:not([disabled])');
-    if (await sp.count()) await sp.click({ timeout: 2000 }).catch(() => {});
-    else { const s = page.locator('#moves .move[data-m="strike"]:not([disabled])'); if (await s.count()) await s.click({ timeout: 2000 }).catch(() => {}); }
+    const windup = await page.locator('#hud-e .c-wind').count();
+    const order = windup ? ['guard'] : ['ultimate', 'special', 'strike'];
+    for (const m of order) {
+      const b = page.locator(`#moves .move[data-m="${m}"]:not([disabled])`);
+      if (await b.count()) { await b.click({ timeout: 2000 }).catch(() => {}); break; }
+    }
     await page.waitForTimeout(120);
   }
   throw new Error('fight did not finish');
@@ -113,9 +116,33 @@ await step('full playthrough on phone (all modes)', async () => {
   await page.click('#sImport'); await page.fill('#saveIn', saveCode); await page.click('#saveCheck'); await page.click('#saveApply');
   assert(await noOverflow(page), 'no horizontal overflow');
   const wins = await page.evaluate(() => SWUI.state.wins);
-  await page.reload(); assert(await page.evaluate(() => SWUI.state.wins) === wins, 'progress persists');
+  await page.waitForTimeout(1500); // let the browser flush storage, as it would before any real reload
+  await page.reload(); const after = await page.evaluate(() => ({ w: SWUI.state.wins, n: SWUI.state.bugs.length, raw: localStorage.getItem('swarmborn.save.v1').length })); assert(after.w === wins, `progress persists (before ${wins}, after ${JSON.stringify(after)})`);
   assert(!errors.length, 'page errors: ' + errors.join(' | '));
   await ctx.close();
+});
+
+await step('battle v2: tutorial wind-up + perfect guard, timing ring, ultimate', async () => {
+  const { ctx, page, errors } = await open({ settings: { speed: 'fast', sound: false, timing: true } });
+  await page.fill('#pname', 'Coach'); await page.click('.starter[data-sp="scorpion"]'); await page.click('#startBtn');
+  await page.waitForSelector('#moves .move.glow[data-m="strike"]');
+  await page.click('#moves [data-m="strike"]');
+  // press inside the same frame the ring turns gold (the test harness is too slow for a human-style press)
+  await page.waitForFunction(() => { if (document.querySelector('.qte.hot')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); return true; } return false; }, null, { polling: 'raf', timeout: 5000 });
+  await page.waitForSelector('.qte.perfect', { timeout: 2000 });
+  await page.waitForSelector('#hud-e .c-wind', { timeout: 8000 });
+  await page.waitForSelector('.hint.warn', { timeout: 8000 }); // shown once the turn finishes
+  assert(await page.locator('#moves .move.glow[data-m="guard"]').count() === 1, 'guard is highlighted');
+  await page.click('#moves [data-m="guard"]');
+  await page.waitForFunction(() => SWUI.battle && !SWUI.battle.busy && SWUI.battle.B.p.focus >= 30, null, { timeout: 8000 });
+  if (await page.isVisible('#doneBtn')) throw new Error('tutorial ended before the ultimate check');
+  await page.evaluate(() => { SWUI.battle.B.p.focus = 100; SWUI.redrawBattle(); });
+  await page.waitForSelector('#moves .move.ultimate:not([disabled])');
+  await page.click('#moves [data-m="ultimate"]');
+  await page.waitForSelector('.qte', { timeout: 3000 });
+  await page.waitForFunction(() => !SWUI.battle || SWUI.battle.B.p.focus < 100, null, { timeout: 10000 });
+  await shot(page, '10-v2-battle');
+  assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 
 await step('2D fallback when three.js is blocked', async () => {

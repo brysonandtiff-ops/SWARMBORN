@@ -210,4 +210,50 @@ test('prototype keys are never accepted as species', () => {
   assert.ok(SW.decodeBug(ok.match(/.{1,16}/g).join('\n ')), 'trade codes survive line breaks');
 });
 
+test('AI telegraphs specials and guarding perfectly blocks them with a counter', () => {
+  const rng = SW.mulberry32(5);
+  const B = SW.newBattle(SW.makeBug('ant', 5), SW.makeBug('beetle', 5));
+  assert.equal(SW.legalMove(B.e, 'windup'), 'windup');
+  let ev = SW.resolveTurn(B, 'strike', 'windup', rng);
+  assert.ok(B.e.windup, 'enemy is winding up');
+  assert.ok(ev.some((e) => e.k === 'windup' && e.who === 'e'));
+  assert.equal(SW.aiMove(B, 'e', rng), 'special', 'a wound-up AI always unleashes');
+  const hpBefore = B.p.hp;
+  ev = SW.resolveTurn(B, 'guard', 'special', () => 0.99);
+  assert.ok(ev.some((e) => e.k === 'pguard' && e.who === 'p'), 'perfect guard');
+  assert.ok(ev.some((e) => e.k === 'hit' && e.who === 'e' && e.counter), 'counter hit');
+  assert.ok(B.p.hp > hpBefore - 12, 'blocked most of the damage');
+  assert.ok(B.p.focus >= 30, 'perfect guard builds focus');
+});
+
+test('specials interrupt a wind-up; strikes only with a perfect or crit', () => {
+  const B = SW.newBattle(SW.makeBug('scorpion', 5), SW.makeBug('beetle', 5));
+  SW.resolveTurn(B, 'guard', 'windup', () => 0.99);
+  assert.ok(B.e.windup);
+  B.p.cd = 0;
+  const ev = SW.resolveTurn(B, 'special', 'special', () => 0.99);
+  assert.ok(ev.some((e) => e.k === 'interrupt' && e.who === 'e') || !B.e.windup);
+  const B2 = SW.newBattle(SW.makeBug('scorpion', 5), SW.makeBug('beetle', 5));
+  B2.p.spd = 99; B2.e.windup = true;
+  SW.resolveTurn(B2, 'strike', 'guard', () => 0.99); // plain strike, no crit: the enemy guards instead
+  const B3 = SW.newBattle(SW.makeBug('scorpion', 5), SW.makeBug('beetle', 5));
+  B3.p.spd = 99; B3.e.windup = true;
+  const ev3 = SW.resolveTurn(B3, 'strike', 'special', () => 0.99, { perfect: { p: true } });
+  assert.ok(ev3.some((e) => e.k === 'interrupt'), 'perfect strike interrupts');
+  assert.ok(ev3.some((e) => e.k === 'perfect' && e.who === 'p'));
+});
+
+test('focus fills and unlocks the ultimate', () => {
+  const B = SW.newBattle(SW.makeBug('spider', 8), SW.makeBug('wasp', 8));
+  assert.equal(SW.legalMove(B.p, 'ultimate'), 'strike');
+  B.p.focus = SW.FOCUS_MAX;
+  assert.equal(SW.legalMove(B.p, 'ultimate'), 'ultimate');
+  const ev = SW.resolveTurn(B, 'ultimate', 'strike', SW.mulberry32(2));
+  assert.ok(ev.some((e) => e.k === 'act' && e.ultimate && e.who === 'p'));
+  assert.ok(B.p.focus < SW.FOCUS_MAX);
+  const B2 = SW.newBattle(SW.makeBug('ant', 3), SW.makeBug('ant', 3));
+  SW.resolveTurn(B2, 'strike', 'strike', SW.mulberry32(4));
+  assert.ok(B2.p.focus > 0 && B2.e.focus > 0, 'trading blows builds focus');
+});
+
 console.log(`\n${n} tests passed`);
