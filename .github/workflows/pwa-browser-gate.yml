@@ -1,7 +1,7 @@
 name: SWARMBORN PWA browser gate
 on:
   pull_request:
-    branches: [main]
+    branches: [sire/pwa-offline-candidate]
     types: [opened, synchronize, reopened]
 permissions:
   contents: read
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   pwa:
-    if: ${{ github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'sire/pwa-offline-candidate' }}
+    if: ${{ github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'sire/scorpion-v2' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -19,10 +19,12 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - name: Verify source and game logic
         run: |
           git rev-parse HEAD
           node tests/pwa-static.cjs
+          node tests/scorpion-model.cjs
           node tests/logic-tests.cjs pwa/index.html
           node --check pwa/sw.js
           node --check pwa/register.js
@@ -33,6 +35,8 @@ jobs:
           /tmp/swarmborn-qa/bin/python -m playwright install --with-deps chromium
       - name: Real browser, WebGL and offline persistence
         run: /tmp/swarmborn-qa/bin/python tests/pwa-browser.py
+      - name: Compare original and candidate scorpion in real WebGL
+        run: /tmp/swarmborn-qa/bin/python tests/scorpion-compare.py
       - name: Emit bounded offline screenshot and original video for evidence retrieval
         run: |
           python - <<'PY'
