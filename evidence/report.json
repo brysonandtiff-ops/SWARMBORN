@@ -1,0 +1,76 @@
+{
+  "commit": "c9905588ceae5d74c9fce3285ea9f98168d687fc",
+  "environment": "GitHub hosted or local Chromium; 412x760 emulation; software WebGL; not Samsung hardware",
+  "checks": [
+    "Original onboarding and local Three.js r128 load",
+    "Real service worker controls the page and caches 15 assets",
+    "Original local font faces load",
+    "Actual 3D tutorial battle canvas with live WebGL context",
+    "Tutorial victory, XP and collection returned to arena",
+    "Save export and real localStorage reward record",
+    "Real network-off reload preserves progress and 3D viewer",
+    "Offline close and reopen preserves the same save",
+    "All four collection tabs open offline",
+    "Offline 3D combat resolves an actual turn",
+    "No external asset requests or uncaught page errors"
+  ],
+  "page_errors": [],
+  "external_requests": [],
+  "chromium": "143.0.7499.4",
+  "captures": [
+    {
+      "path": "01-onboarding.png",
+      "bytes": 69674,
+      "sha256": "20f0e4c211f9b3e14ba799562cb8cf727e27311b9074ae540a22a8b712bc246a"
+    },
+    {
+      "path": "02-online-3d-battle.png",
+      "bytes": 125837,
+      "sha256": "eb366f68a9f1001443ec3fa535fa6d987217c96e98484ad8a1e8f3ab5d3ac42f"
+    },
+    {
+      "path": "03-victory.png",
+      "bytes": 90984,
+      "sha256": "107855d88e503ee8471a5c56f3f522c49f775492ac2b69b0da79a95654b6f65c"
+    },
+    {
+      "path": "04-offline-arena.png",
+      "bytes": 70333,
+      "sha256": "e2d4b58b47aba060f3c31fafa525235f450fab1177ffdb45972a8eb5bcfec8ed"
+    },
+    {
+      "path": "05-offline-3d-battle.png",
+      "bytes": 132182,
+      "sha256": "7dcf406730f070fa55137c4d15fc377fda1fa5863d2d95e3fcb5bb54f6a5d3b0"
+    },
+    {
+      "path": "video/77242de18ef5ccaccaae2e2be038d8b1.webm",
+      "bytes": 914550,
+      "sha256": "be150a56961291717a38fab8eb7a676c0c954e11ae59b8b78fa1cddb7b2da584"
+    },
+    {
+      "path": "video/c2262b24392aafca7227e3b65c582a78.webm",
+      "bytes": 486952,
+      "sha256": "40b3d12b24c8ed512646ceac950fe5c7b83255018c3cc5dbe056bbd1228194ae"
+    }
+  ],
+  "run_id": 46345878618,
+  "job_id": 141607925333,
+  "recovered": [
+    {
+      "target": "evidence/05-offline-3d-battle.png",
+      "sha": "a5b668d8480d940b6a07cc1d5f5de139bad67fae",
+      "bytes": 132182,
+      "sha256": "7dcf406730f070fa55137c4d15fc377fda1fa5863d2d95e3fcb5bb54f6a5d3b0",
+      "original": "05-offline-3d-battle.png"
+    },
+    {
+      "target": "evidence/original-browser-capture.webm",
+      "sha": "dc2775434e787c9762ab6a5a453ca814365c56aa",
+      "bytes": 486952,
+      "sha256": "40b3d12b24c8ed512646ceac950fe5c7b83255018c3cc5dbe056bbd1228194ae",
+      "original": "video/c2262b24392aafca7227e3b65c582a78.webm"
+    }
+  ],
+  "scope": "Original QA captures recovered from logs and byte hash checked; selected video by size, not proven offline session. No physical-device proof."
+}
