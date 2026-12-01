@@ -23,7 +23,7 @@ SWARMBORN is one self-contained file, [`SWARMBORN.html`](SWARMBORN.html). There'
   - **Incubator:** wins drop eggs, and each win warms every egg by one step (Common 2 wins, Rare 3, Epic 5).
   - **Bug-dex** and **Trader:** collection and rotating offers (new offers every 3 wins).
   - **Trade:** send a bug to a friend as a code they paste under Receive. The bug leaves your roster when you make the code.
-- **Arena modifiers** such as Toxic Mist, Iron Rain, Heatwave, Full Moon and Frenzy change each fight.
+- **Biomes and modifiers:** each Campaign biome (Garden Border, Salt Flats, Blind Cave and more) has its own fights, boss and arena modifiers, such as Toxic Mist (Venom +25%), Heatwave or Frenzy (all damage +30%).
 
 ### Controls
 
