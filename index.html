@@ -1357,8 +1357,12 @@ function makeG3() {
       const flap = atk > 0.05 || w > 0.3 ? Math.sin(t * 55 + wg.pair) * 0.6 : Math.sin(t * 9) * 0.03;
       wg.g.rotation.x = -(0.05 + Math.max(atk, w * 0.6) * 0.5 + flap * Math.max(atk, w, 0.05));
     }
-    if (b.plan === 'myriapod') b.tail.forEach((g, i) => { g.rotation.y = Math.sin(t * 3 * speed - i * 0.6) * (0.05 + w * 0.08); });
-    else b.tail.forEach((s, i) => { s.j.rotation.z = s.base + atk * (i === 0 ? 0.35 : 0.3) + Math.sin(t * 2 + i) * 0.02; });
+    // b.tail can hold myriapod body segments (Groups) and scorpion tail joints ({ j, base }); a centipede+scorpion hybrid has both
+    let seg = 0, joint = 0;
+    for (const s of b.tail) {
+      if (s.j) { s.j.rotation.z = s.base + atk * (joint === 0 ? 0.35 : 0.3) + Math.sin(t * 2 + joint) * 0.02; joint++; }
+      else { s.rotation.y = Math.sin(t * 3 * speed - seg * 0.6) * (0.05 + w * 0.08); seg++; }
+    }
     for (const c of b.claws) { const o = c.base + (Math.sin(t * 1.7) * 0.05 + atk) * c.open; if (c.yaw) c.g.rotation.y = o; else c.g.rotation.z = c.base + atk * c.open; }
     for (const j of b.jaws) { if (j.horn) j.g.rotation.z = j.base + atk * 0.35; else j.g.rotation.y = j.z * (Math.sin(t * 2.3) * 0.06 + atk * 0.35); }
     for (const a of b.antennae) a.g.rotation.y = Math.sin(t * 1.9 + a.z) * 0.12 + a.z * w * 0.1;
@@ -1850,7 +1854,7 @@ function makeG3() {
         if (!F.dead) {
           // tailK > 0 whips the tail up and over the head (the base joint does most of the swing); < 0 cocks it back
           // the base swings forward while the middle segments straighten, so the stinger arcs past the head like a whip
-          if (tailK) b.tail.forEach((sg, i) => { sg.j.rotation.z -= tailK * (i === 0 ? 1.3 : i === b.tail.length - 1 ? 0.3 : -0.2); });
+          if (tailK) { const js = b.tail.filter((sg) => sg.j); js.forEach((sg, i) => { sg.j.rotation.z -= tailK * (i === 0 ? 1.3 : i === js.length - 1 ? 0.3 : -0.2); }); }
           if (clawK) for (const c of b.claws) { if (c.yaw) c.g.rotation.y = c.base + clawK * c.open * 1.7; else c.g.rotation.z = c.base + clawK * c.open; }
           if (fang) for (const j of b.jaws) if (!j.horn) j.g.rotation.z = -fang * 0.7;
           if (rear || wave) for (const lg of b.legs) if (lg.front) { lg.fem.rotation.x -= rear * 0.85 + wave * (0.25 + Math.sin(t * 7 + lg.phase) * 0.2); lg.hip.rotation.y += wave * 0.2; }

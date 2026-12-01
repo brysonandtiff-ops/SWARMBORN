@@ -97,6 +97,7 @@ The smoke test plays every mode on a phone. It also covers:
 - corrupt saves
 - keyboard-only and controller-only play at 1920×1080
 - iPad layout
+- every species and every two-parent hybrid model animating in 3D without errors
 - Quick Duel in the Amber Pit on a phone (open arena, scorpion vs spider move sets, full-screen layout, knockout sequence before the end card) and on a Fold-size landscape screen, plus the same duel in 2D
 
 CI runs it on Chromium, WebKit (Safari's engine) and Firefox.

@@ -212,6 +212,24 @@ await step('corrupt save loads safely', async () => {
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 
+// Every species and every two-parent hybrid builds and animates in 3D without a page error.
+// (Regression: a centipede+scorpion hybrid used to throw on every frame.)
+await step3d('every species and hybrid model animates without errors', async () => {
+  const { ctx, page, errors } = await open({ device: 'tv' });
+  await page.waitForFunction(() => window.G3.ok, null, { timeout: 15000 });
+  const n = await page.evaluate(async () => {
+    const looks = SW.SPECIES_IDS.map((a) => SW.bugLook(SW.makeBug(a, 5)));
+    for (const a of SW.SPECIES_IDS) for (const c of SW.SPECIES_IDS) if (a !== c) looks.push(SW.bugLook(SW.splice(SW.makeBug(a, 5), SW.makeBug(c, 5))));
+    for (const look of looks) {
+      const host = document.createElement('div'); host.className = 'v3d'; host.style.cssText = 'width:120px;height:120px'; document.body.appendChild(host);
+      window.G3.Viewer.mount(host, look, 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); host.remove();
+    }
+    return looks.length;
+  });
+  assert(n === 81, `checked ${n} models`);
+  assert(!errors.length, errors.slice(0, 3).join(' | ')); await ctx.close();
+});
+
 // Quick Duel in the Amber Pit: Scorpion vs Spider, full-screen 3D, real rules, victory / defeat sequence.
 await step3d('quick duel 3D: Amber Pit, scorpion vs spider, full-screen, KO sequence', async () => {
   const { ctx, page, errors } = await open();
