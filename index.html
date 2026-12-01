@@ -353,6 +353,57 @@ html.kbd .move kbd { display: block; }
 .next { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 12px 14px; border-radius: var(--r); background: #1f2416; border: 1px solid #55d3a055; }
 .next .label { color: var(--swarm); }
 
+/* Polish: portraits, stat cards, hatching, juice, motion */
+.bugwrap.p3d img { width: 100%; height: 100%; object-fit: contain; display: block; -webkit-user-drag: none; }
+.bugwrap.p3d { transform: scale(1.15); }
+.evo .bugwrap.p3d, .pick .bugwrap.p3d, .starter .bugwrap.p3d { transform: scale(1.25); }
+.icard { --ic: var(--amber); position: relative; border-radius: 20px; padding: 3px; background: linear-gradient(150deg, var(--ic), #2a2a1a 45%, var(--ic)); box-shadow: 0 12px 30px #0008; }
+.icard > * { position: relative; }
+.icard::before { content: ""; position: absolute; top: 3px; right: 3px; bottom: 3px; left: 3px; border-radius: 17px; background: radial-gradient(120% 70% at 50% 0%, #2b2f1f, var(--panel) 60%); }
+.ic-venom { --ic: var(--venom); } .ic-armor { --ic: var(--armor); } .ic-swarm { --ic: var(--swarm); }
+.ic-top, .ic-meta, .ic-stats, .ic-move { margin: 0 14px; }
+.ic-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-top: 12px; }
+.ic-name { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ic-lv { font-family: var(--font-display); color: var(--ic); font-weight: 700; }
+.ic-art { margin: 8px 10px 0; border-radius: 14px; overflow: hidden; background: radial-gradient(70% 70% at 50% 60%, #3a3420, #12130d); height: 230px; border: 1px solid #ffffff14; }
+.ic-art .v3d { width: 100%; height: 100%; }
+.ic-art .bugwrap { width: 100%; height: 100%; }
+.ic-rarity { position: absolute; right: 10px; top: 8px; font-family: var(--font-display); font-size: .65rem; letter-spacing: .14em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; background: #000a; color: var(--ic); border: 1px solid var(--ic); }
+.ic-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0 6px; }
+.ic-stats { display: grid; gap: 6px; padding-bottom: 10px; }
+.cs-row { display: grid; grid-template-columns: 36px 1fr 40px; align-items: center; gap: 8px; }
+.cs-row b { font-family: var(--font-display); text-align: right; }
+.cs-bar { height: 8px; border-radius: 99px; background: #0007; overflow: hidden; }
+.cs-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--ic) 55%, #000), var(--ic)); background-color: var(--ic); }
+.ic-move { border-top: 1px solid #ffffff14; padding: 10px 0 14px; }
+.ic-move p { font-size: .9rem; margin-top: 2px; }
+.ic-epic .ic-art::after, .ic-hybrid .ic-art::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(115deg, transparent 30%, #ffffff22 45%, #f2ab3c22 50%, transparent 65%); background-size: 250% 100%; animation: holo 3.5s linear infinite; pointer-events: none; mix-blend-mode: screen; }
+@keyframes holo { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+.hatch { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 0 8px; cursor: pointer; }
+.h-egg { position: relative; width: 90px; height: 118px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation: hshake .3s ease-in-out infinite; box-shadow: inset -10px -14px 0 #0003; }
+.h-crack { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .1s; }
+.hatch.crack .h-crack { opacity: 1; }
+.hatch.crack .h-egg { animation-duration: .12s; }
+.hatch.burst .h-egg { animation: hburst .3s ease-out forwards; }
+@keyframes hshake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes hburst { to { transform: scale(1.6); opacity: 0; filter: brightness(3); } }
+.pitflash { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; pointer-events: none; animation: pflash .42s ease-out forwards; }
+.pitflash.crit { background: radial-gradient(circle, #fff8 0%, #f2ab3c33 60%, transparent 80%); }
+.pitflash.ult { background: radial-gradient(circle, #fff 0%, #f2ab3c88 50%, transparent 85%); }
+@keyframes pflash { from { opacity: 1; } to { opacity: 0; } }
+.floater { -webkit-text-stroke: 1px #000a; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.floater small { font-size: .55em; letter-spacing: .14em; }
+.floater.super { color: #ffb070; }
+.floater.weak { color: #b8bba4; font-size: 1.25rem; }
+.floater.dot { font-size: 1.1rem; color: #e6c6ff; }
+#app > * { animation: rise .24s ease both; }
+#app > *:nth-child(2) { animation-delay: .03s; } #app > *:nth-child(3) { animation-delay: .06s; } #app > *:nth-child(4) { animation-delay: .09s; } #app > *:nth-child(n+5) { animation-delay: .12s; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.btn, .mode, .move, .bugrow, .pick, .starter, .egg, .tnode { transition: transform .08s ease, box-shadow .15s, border-color .15s; }
+.btn:active:not(:disabled), .mode:active, .move:active:not(:disabled), .bugrow:active, .pick:active:not(:disabled), .starter:active, .egg:active:not(:disabled), .tnode:active:not(:disabled) { transform: scale(.97); }
+nav.tabs button svg { transition: transform .15s; }
+nav.tabs button[aria-current="page"] svg { transform: translateY(-2px) scale(1.08); }
+
 /* Wide screens, desktop and TV (Xbox Edge): arena left, controls right */
 @media (min-width: 900px) and (orientation: landscape) {
   #shell, nav.tabs .row { max-width: 960px; }
@@ -1558,8 +1609,11 @@ function makeG3() {
     // Camera shots: a short cinematic framing that blends in and out of the default view.
     shot(kind, side, dur) { if (!R || reduced) return; R.shot = { kind, side, t0: performance.now(), dur: dur || 900 }; },
     _frame(now) {
-      const dt = Math.min(0.05, (now - R.last) / 1000); R.last = now; const t = now / 1000;
-      const c = R.cam, u = c.intro ? Math.min(1, (now - c.t0) / c.intro) : 1, k = ease(u);
+      const rdt = Math.min(0.05, (now - R.last) / 1000); R.last = now;
+      const scale = now < (R.freezeUntil || 0) ? 0 : now < (R.slowUntil || 0) ? R.slowScale : 1;
+      const dt = rdt * scale; R.vnow = (R.vnow || now) + dt * 1000;
+      const real = now; now = R.vnow; const t = now / 1000; // animations run on scaled time; the camera uses real time
+      const c = R.cam, u = c.intro ? Math.min(1, (real - c.t0) / c.intro) : 1, k = ease(u);
       const yaw = (1 - k) * 0.85 + c.dragYaw + Math.sin(t * 0.25) * 0.035;
       const el = (1 - k) * 0.55 + k * 0.22 + c.dragEl;
       const dist = R.fitDist * ((1 - k) * 2.1 + k);
@@ -1567,20 +1621,20 @@ function makeG3() {
       let pos = V(tgt.x + Math.sin(yaw) * Math.cos(el) * dist, tgt.y + Math.sin(el) * dist, tgt.z + Math.cos(yaw) * Math.cos(el) * dist);
       const S = R.shot;
       if (S && R.fighters && R.fighters[S.side]) {
-        const q = (now - S.t0) / S.dur, F = R.fighters[S.side], fp = F.b.root.position;
-        const blend = S.dur === Infinity ? Math.min(1, (now - S.t0) / 500) : q < 0.2 ? ease(q / 0.2) : q > 0.75 ? ease(Math.max(0, (1 - q) / 0.25)) : 1;
+        const q = (real - S.t0) / S.dur, F = R.fighters[S.side], fp = F.b.root.position;
+        const blend = S.dur === Infinity ? Math.min(1, (real - S.t0) / 500) : q < 0.2 ? ease(q / 0.2) : q > 0.75 ? ease(Math.max(0, (1 - q) / 0.25)) : 1;
         if (q >= 1) R.shot = null;
         else {
           const side = F.dir; let sy, sd, se, st;
           if (S.kind === 'ultimate') { sy = side * 0.55 + q * 0.9 * side; sd = R.fitDist * 0.5; se = 0.12; st = V(fp.x + side * 0.4, 0.35, fp.z); }
-          else if (S.kind === 'ko') { sy = -side * 0.35 + (now - S.t0) / 9000; sd = R.fitDist * 0.45; se = 0.3; st = V(fp.x, 0.2, fp.z); }
+          else if (S.kind === 'ko') { sy = -side * 0.35 + (real - S.t0) / 9000; sd = R.fitDist * 0.45; se = 0.3; st = V(fp.x, 0.2, fp.z); }
           else if (S.kind === 'windup') { sy = -side * 0.45; sd = R.fitDist * 0.55; se = 0.16; st = V(fp.x, 0.32, fp.z); }
           else { sy = side * 0.5; sd = R.fitDist * 0.6; se = 0.16; st = V(fp.x + side * 0.35, 0.33, fp.z); }
           const sp = V(st.x + Math.sin(sy) * Math.cos(se) * sd, st.y + Math.sin(se) * sd, st.z + Math.cos(sy) * Math.cos(se) * sd);
           tgt = tgt.lerp(st, blend); pos = pos.lerp(sp, blend);
         }
       }
-      if (R.shake > 0.0005) { pos.x += (Math.random() - 0.5) * R.shake; pos.y += (Math.random() - 0.5) * R.shake; R.shake *= Math.pow(0.02, dt); }
+      if (R.shake > 0.0005) { pos.x += (Math.random() - 0.5) * R.shake; pos.y += (Math.random() - 0.5) * R.shake; R.shake *= Math.pow(0.02, rdt); }
       R.camera.position.copy(pos); R.camera.lookAt(tgt);
       // dust / bubbles + theme animation
       const dp = R.dust.geometry.attributes.position, rise = R.theme && R.theme.th.water ? 0.25 : 0.04;
@@ -1626,26 +1680,30 @@ function makeG3() {
       R.renderer.render(R.scene, R.camera);
       if (R.onReady) { const f = R.onReady; R.onReady = null; f(); }
       if (!R.fpsDone && u >= 1) {
-        if (!R.fpsT0) R.fpsT0 = now;
+        if (!R.fpsT0) R.fpsT0 = real;
         R.fpsN++;
-        if (now - R.fpsT0 > 2000) {
+        if (real - R.fpsT0 > 2000) {
           R.fpsDone = true;
-          if (R.fpsN * 1000 / (now - R.fpsT0) < 28) { R.autoLow = true; applyQuality(true); }
+          if (R.fpsN * 1000 / (real - R.fpsT0) < 28) { R.autoLow = true; applyQuality(true); }
         }
       }
     },
+    // Hit-stop and slow motion: brief pauses on big impacts, slow-mo on knockouts.
+    freeze(ms) { if (R && !reduced) R.freezeUntil = performance.now() + ms; },
+    slowmo(ms, scale) { if (R && !reduced) { R.slowUntil = performance.now() + ms; R.slowScale = scale; } },
     setCharging(side, on) { if (R && R.fighters && R.fighters[side]) R.fighters[side].charging = !!on; },
     anim(side, kind) {
       if (!R || !R.fighters || !R.fighters[side]) return;
       const F = R.fighters[side], col2 = TYPE_COL[F.type] || '#ffd27a';
-      if (kind === 'die') { F.dead = true; F.charging = false; this.shot('ko', side, Infinity); return; }
+      if (kind === 'die') { F.dead = true; F.charging = false; this.shot('ko', side, Infinity); this.slowmo(1100, 0.3); return; }
       if (kind === 'windup') { F.charging = true; this.shot('windup', side, 1100); return; }
-      if (kind === 'win') { F.anims.push({ kind, t0: performance.now(), dur: DUR.win }); return; }
-      F.anims.push({ kind, t0: performance.now(), dur: DUR[kind] || 400 });
+      const vt = R.vnow || performance.now();
+      if (kind === 'win') { F.anims.push({ kind, t0: vt, dur: DUR.win }); R.particles.burst(F.b.root.position.clone().add(V(0, 0.5, 0)), '#f2ab3c', 40, 1.4, 1.2); return; }
+      F.anims.push({ kind, t0: vt, dur: DUR[kind] || 400 });
       const at = () => F.b.root.position.clone().add(V(F.dir * 0.5, 0.3, 0));
       if (kind === 'special') { F.charging = false; this.shot('close', side, 1000); setTimeout(() => R && R.particles.burst(at(), col2, 30, 0.8, 1.1), 240); }
       if (kind === 'ultimate') { F.charging = false; this.shot('ultimate', side, 1700); setTimeout(() => { if (!R) return; R.particles.burst(at(), col2, 70, 1.4, 1.8); R.particles.burst(at(), '#ffffff', 25, 1, 1.2); R.shake = 0.12; }, 520); }
-      if (kind === 'hit') { R.particles.burst(F.b.root.position.clone().add(V(0, 0.3, 0)), '#ffcf8a', 10, 0.5, 0.7); R.shake = Math.max(R.shake, 0.03); }
+      if (kind === 'hit' || kind === 'bighit') { R.particles.burst(F.b.root.position.clone().add(V(0, 0.3, 0)), '#ffcf8a', kind === 'bighit' ? 22 : 10, 0.5, kind === 'bighit' ? 1 : 0.7); R.shake = Math.max(R.shake, kind === 'bighit' ? 0.07 : 0.03); if (kind === 'bighit') { F.anims[F.anims.length - 1].kind = 'hit'; this.freeze(85); } }
       if (kind === 'heal') R.particles.burst(F.b.root.position.clone().add(V(0, 0.15, 0)), '#79d67f', 14, 1.1, 0.35);
       if (kind === 'pguard') { R.particles.burst(F.b.root.position.clone().add(V(F.dir * 0.3, 0.3, 0)), '#bfe6ff', 26, 0.9, 1.2); R.shake = 0.05; }
       if (kind === 'interrupt') { F.charging = false; R.particles.burst(F.b.root.position.clone().add(V(0, 0.4, 0)), '#ffe066', 22, 1.2, 0.9); R.shake = 0.07; }
@@ -1712,12 +1770,43 @@ function makeG3() {
     },
   };
 
+  // ---------- Portraits: snapshots of the real 3D models for menus and cards ----------
+  let PR = null; const portraits = new Map();
+  const portraitKey = (look, stage) => JSON.stringify([look.c1, look.c2, look.parts, stage]);
+  function portraitRig() {
+    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1); renderer.setSize(256, 256, false); renderer.setClearColor(0x000000, 0);
+    renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); PR = null; });
+    const scene = new T.Scene();
+    scene.add(new T.HemisphereLight(0xc8ceb0, 0x2a2010, 0.7));
+    const key = new T.SpotLight(0xffe2b8, 1.6, 8, 0.8, 0.6, 1); key.position.set(0.8, 2.4, 1.2); key.castShadow = true; key.shadow.mapSize.set(512, 512); scene.add(key, key.target);
+    const rim = new T.DirectionalLight(0xa8c0ff, 0.45); rim.position.set(-2, 1.2, -1.5); scene.add(rim);
+    const ground = new T.Mesh(new T.PlaneGeometry(6, 6), new T.ShadowMaterial({ opacity: 0.32 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    return { renderer, scene, camera: new T.PerspectiveCamera(30, 1, 0.05, 30) };
+  }
+  function portrait(look, stage) {
+    const k = portraitKey(look, stage); if (portraits.has(k)) return portraits.get(k);
+    if (!PR) PR = portraitRig();
+    const b = buildBug(look, stage); animateIdle(b, 0.4); PR.scene.add(b.root);
+    const box = new T.Box3().setFromObject(b.root), c = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
+    const r = Math.max(size.x, size.z * 0.9, size.y * 1.4) * 0.62;
+    const d = r / Math.tan(T.MathUtils.degToRad(15)) * 1.02;
+    PR.camera.position.set(c.x + d * 0.42, c.y + d * 0.62, c.z + d * 0.66); PR.camera.lookAt(c.x, c.y * 0.7, c.z);
+    PR.renderer.render(PR.scene, PR.camera);
+    const url = PR.renderer.domElement.toDataURL('image/png');
+    PR.scene.remove(b.root); b.dispose();
+    portraits.set(k, url); return url;
+  }
+  const portraitCached = (look, stage) => portraits.get(portraitKey(look, stage)) || null;
+
   function setQuality(q) {
     QUALITY = q;
     if (R) applyQuality(q === 'low');
     if (VW) VW.renderer.setPixelRatio(q === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   }
-  return { ok: true, Arena, Viewer, setQuality, buildBug };
+  return { ok: true, Arena, Viewer, setQuality, buildBug, portrait, portraitCached, portraitKey };
 }
 // three.js loads async. The game starts in 2D and upgrades when (and if) it arrives.
 window.G3 = { ok: false };
@@ -1873,7 +1962,30 @@ function mountViewers() {
   const bug = S.bugs.find((b) => b.id === +el.dataset.v3d); if (!bug) return;
   try { G().Viewer.mount(el, SW.bugLook(bug), bug.hy ? 0 : bug.stage); } catch (e) { el.innerHTML = bugArt(bug); }
 }
-const bugArt = (bug, flip) => `<div class="bugwrap">${bugSVG(SW.bugLook(bug), bug.hy ? 0 : bug.stage, flip)}</div>`;
+// 2D art is drawn instantly; when 3D is available a portrait of the real model replaces it as soon as it's rendered.
+const portraitJobs = new Map();
+let portraitTimer = 0;
+function runPortraits() {
+  portraitTimer = 0;
+  const next = portraitJobs.entries().next();
+  if (next.done || !use3d()) return;
+  const [h, job] = next.value; portraitJobs.delete(h);
+  let url = null; try { url = G().portrait(job.look, job.stage); } catch (e) { url = null; }
+  if (url) document.querySelectorAll(`[data-pk="${h}"]`).forEach((el) => { el.innerHTML = `<img src="${url}" alt="" draggable="false">`; el.classList.add('p3d'); el.removeAttribute('data-pk'); });
+  if (portraitJobs.size) portraitTimer = setTimeout(runPortraits, 16);
+}
+function bugArtLook(look, stage, flip) {
+  if (use3d() && !flip) {
+    let url = null; try { url = G().portraitCached(look, stage); } catch (e) { url = null; }
+    if (url) return `<div class="bugwrap p3d"><img src="${url}" alt="" draggable="false"></div>`;
+    const h = SW.hashStr(G().portraitKey(look, stage)).toString(36);
+    portraitJobs.set(h, { look, stage });
+    if (!portraitTimer) portraitTimer = setTimeout(runPortraits, 30);
+    return `<div class="bugwrap" data-pk="${h}">${bugSVG(look, stage, flip)}</div>`;
+  }
+  return `<div class="bugwrap">${bugSVG(look, stage, flip)}</div>`;
+}
+const bugArt = (bug, flip) => bugArtLook(SW.bugLook(bug), bug.hy ? 0 : bug.stage, flip);
 const typeChip = (t) => `<span class="type t-${t}">${SW.TYPES[t].name}</span>`;
 const bugTypes = (bug) => bug.hy ? (SW.SPECIES[bug.hy.a].type === SW.SPECIES[bug.hy.b].type ? typeChip(SW.SPECIES[bug.hy.a].type) : typeChip(SW.SPECIES[bug.hy.a].type) + ' ' + typeChip(SW.SPECIES[bug.hy.b].type)) : typeChip(SW.bugType(bug));
 
@@ -2096,6 +2208,21 @@ function renderBugs() {
   }).join('')}</div>`;
   app.querySelectorAll('.bugrow').forEach((r) => r.onclick = () => go('bugs', { view: 'bug', id: +r.dataset.id }));
 }
+// Collectible insect stat card: type-coloured frame, rarity, 3D turntable, stat bars and the special move.
+function statCard(bug, st, spec) {
+  const type = SW.bugType(bug), rarity = bug.hy ? 'hybrid' : SW.SPECIES[bug.sp].rarity;
+  // bars are relative to an average bug at the same level and stage, so a full bar means "well above average"
+  const ref = SW.bugStats({ ...SW.makeBug('ant', bug.level, bug.hy ? 1 : bug.stage), talents: { power: 0, shell: 0, speed: 0 } });
+  const bar = (label, v, r) => `<div class="cs-row"><span class="label">${label}</span><div class="cs-bar"><i style="width:${Math.min(100, Math.round(v / (r * 1.5) * 100))}%"></i></div><b class="num">${Math.round(v)}</b></div>`;
+  const xp = bug.level < SW.MAX_LEVEL ? `${bug.xp}/${SW.xpToNext(bug.level)} XP` : 'Max level';
+  return `<div class="icard ic-${type} ic-${rarity}">
+    <div class="ic-top"><span class="ic-name">${esc(SW.bugName(bug))}</span><span class="ic-lv num">Lv ${bug.level}</span></div>
+    <div class="ic-art">${art3d(bug)}<span class="ic-rarity">${rarity}</span></div>
+    <div class="ic-meta"><div class="row wrap" style="gap:6px">${bugTypes(bug)}</div><span class="small muted num">${xp}</span></div>
+    <div class="ic-stats">${bar('HP', st.hp, ref.hp)}${bar('Atk', st.atk, ref.atk)}${bar('Def', st.def, ref.def)}${bar('Spd', st.spd, ref.spd)}</div>
+    <div class="ic-move"><span class="label">Special · recharges in ${st.cdMax} turns</span><p><b>${esc(spec.name)}.</b> ${esc(spec.desc)}</p></div>
+  </div>`;
+}
 function renderBugDetail(id) {
   const bug = S.bugs.find((b) => b.id === id); if (!bug) { sub = null; tab = 'bugs'; return renderBugs(); }
   const st = SW.bugStats(bug), spec = SW.SPECIALS[SW.bugSpecialId(bug)];
@@ -2105,9 +2232,7 @@ function renderBugDetail(id) {
     : `<div class="card stack"><span class="label">Evolution</span><div class="evo">${[0, 1, 2].map((s) => `${s ? '<span class="arrow">›</span>' : ''}<div class="${s > bug.stage ? 'locked' : ''}">${bugArt({ ...bug, stage: s })}<span>${SW.SPECIES[bug.sp].names[s]}${s ? `<br>Lv ${SW.EVOLVE_AT[s - 1]}` : ''}</span></div>`).join('')}</div>
       ${SW.canEvolve(bug) ? `<button class="btn primary block" id="evoBtn">Evolve into ${SW.SPECIES[bug.sp].names[bug.stage + 1]}</button>` : ''}</div>`;
   app.innerHTML = `<div class="row between"><button class="btn sm" id="back">‹ Bugs</button>${bug.id === S.active ? '<span class="tag">Active</span>' : '<button class="btn sm primary" id="setActive">Make active</button>'}</div>
-  <div class="detail-hero">${art3d(bug)}<h2>${esc(SW.bugName(bug))}</h2><div class="row wrap" style="gap:6px;justify-content:center">${bugTypes(bug)}<span class="small muted num">Lv ${bug.level}${bug.level < SW.MAX_LEVEL ? ` · ${bug.xp}/${SW.xpToNext(bug.level)} XP` : ' · Max'}</span></div></div>
-  <div class="stats num"><div><b>${st.hp}</b><span class="label">HP</span></div><div><b>${Math.round(st.atk)}</b><span class="label">Atk</span></div><div><b>${Math.round(st.def)}</b><span class="label">Def</span></div><div><b>${st.spd}</b><span class="label">Spd</span></div></div>
-  <div class="card small"><span class="label">Special · recharge ${st.cdMax} turns</span><p style="margin-top:4px"><b>${spec.name}.</b> ${spec.desc}</p></div>
+  ${statCard(bug, st, spec)}
   ${evoRow}
   <div class="card stack"><div class="row between"><span class="label">Talent tree</span><span class="small ${pts ? 'tag' : 'muted'} num">${pts} point${pts === 1 ? '' : 's'}</span></div>
     <div class="talents">${Object.entries(SW.TALENTS).map(([k, t]) => `<div class="tcol"><span class="label" style="text-align:center">${t.name}</span>${t.nodes.map((n, i) => {
@@ -2179,11 +2304,22 @@ function renderEggs() {
   app.querySelectorAll('.egg[data-i]').forEach((b) => b.onclick = once(() => {
     const i = +b.dataset.i; const e = S.eggs[i]; if (!e || e.left > 0) return;
     S.eggs.splice(i, 1); const bug = addBug(SW.hatch(e, Math.random)); save(); render();
-    Sfx.play('hatch'); buzz(30);
-    const sp = SW.SPECIALS[SW.bugSpecialId(bug)];
-    celebrate(bug, `${e.rarity} egg hatched`, `${esc(sp.name)}: ${esc(sp.desc)}`);
+    hatchSequence(e, bug);
   }));
   bindCoach('eggs');
+}
+// Egg shakes, cracks, then bursts to reveal the bug. Tap to skip.
+function hatchSequence(egg, bug) {
+  const sp = SW.SPECIALS[SW.bugSpecialId(bug)];
+  const reveal = () => { if (done) return; done = true; Sfx.play('hatch'); buzz(30); celebrate(bug, `${egg.rarity} egg hatched`, `${esc(sp.name)}: ${esc(sp.desc)}`); };
+  let done = false;
+  showSheet(`<div class="hatch" id="hatchBox"><div class="h-egg r-${egg.rarity}"><svg class="h-crack" viewBox="0 0 60 80" aria-hidden="true"><path d="M8 40 L18 34 L24 44 L32 32 L38 42 L46 33 L52 40" fill="none" stroke="#1a1408" stroke-width="2.5" stroke-linejoin="round"/></svg></div><p class="small muted">Tap to skip</p></div>`, 'Hatching');
+  const box = $('#hatchBox'); if (box) box.onclick = reveal;
+  if (reduced) return reveal();
+  Sfx.play('tap'); setTimeout(() => Sfx.play('tap'), 300); setTimeout(() => Sfx.play('tap'), 600);
+  setTimeout(() => { const b = $('#hatchBox'); if (b && !done) { b.classList.add('crack'); Sfx.play('miss'); } }, 750);
+  setTimeout(() => { const b = $('#hatchBox'); if (b && !done) b.classList.add('burst'); }, 1250);
+  setTimeout(reveal, 1550);
 }
 function giveEgg(rarity) {
   if (S.eggs.length >= SW.MAX_EGGS) { S.amber += 20; return `Incubator full: ${rarity} egg sold for 20 amber.`; }
@@ -2508,8 +2644,13 @@ function showCover(title, text, then) {
   $('#coverGo').onclick = () => { c.hidden = true; then(); };
   if (isKbd()) Nav.focusFirst();
 }
-function floater(side, text, cls) {
+function flashPit(kind) {
+  const pit = $('#pit'); if (!pit || reduced) return;
+  const f = document.createElement('div'); f.className = 'pitflash ' + kind; pit.appendChild(f); setTimeout(() => f.remove(), 450);
+}
+function floater(side, text, cls, tag) {
   const d = document.createElement('div'); d.className = 'floater ' + (cls || ''); d.textContent = text;
+  if (tag) { const t = document.createElement('small'); t.textContent = tag; d.prepend(t); }
   if (BT && BT.mode3d) {
     const host = $('#pit'), pos = G().Arena.screenPos(side); if (!host || !pos) return;
     d.style.left = pos.x + 'px'; d.style.top = pos.y + 'px'; host.appendChild(d);
@@ -2519,7 +2660,7 @@ function floater(side, text, cls) {
 function fx(side, kind) {
   if (BT && BT.mode3d) { try { G().Arena.anim(side, kind); } catch (e) { /* visual only */ } return; }
   const el = $('#f-' + side); if (!el) return;
-  const cls = kind === 'hit' ? 'hit' : (kind === 'lunge' || kind === 'special') ? (side === 'p' ? 'lunge-up' : 'lunge-down') : null;
+  const cls = kind === 'hit' || kind === 'bighit' ? 'hit' : (kind === 'lunge' || kind === 'special') ? (side === 'p' ? 'lunge-up' : 'lunge-down') : null;
   if (!cls) return;
   el.classList.remove('hit', 'lunge-up', 'lunge-down'); void el.offsetWidth; el.classList.add(cls);
 }
@@ -2544,8 +2685,10 @@ async function playEvents(ev, bt) {
     else if (e.k === 'perfect') { floater(e.who === 'p' ? 'e' : 'p', 'PERFECT', 'crit'); }
     else if (e.k === 'guard') { fx(e.who, 'guard'); Sfx.play('guard'); }
     else if (e.k === 'hit') {
-      fx(e.who, 'hit'); Sfx.play(e.crit ? 'crit' : 'hit'); if (e.crit) buzz(35);
-      floater(e.who, (e.crit ? 'CRIT ' : '') + '−' + e.amt, e.crit ? 'crit' : '');
+      const big = e.crit || e.kind === 'ultimate' || (e.kind === 'special' && e.amt >= bt.B[e.who].maxHp * 0.18);
+      fx(e.who, big ? 'bighit' : 'hit'); Sfx.play(e.crit ? 'crit' : 'hit'); if (e.crit) buzz(35);
+      if (e.crit || e.kind === 'ultimate') flashPit(e.kind === 'ultimate' ? 'ult' : 'crit');
+      floater(e.who, '−' + e.amt, [e.crit ? 'crit' : '', e.eff === 'super' ? 'super' : e.eff === 'weak' ? 'weak' : '', e.dot ? 'dot' : ''].join(' '), e.crit ? 'CRIT' : e.eff === 'super' ? '▲' : '');
       hpSet(e.who, e.hp);
       if (e.eff === 'super') say("It's super effective!");
       else if (e.eff === 'weak') say('Not very effective…');

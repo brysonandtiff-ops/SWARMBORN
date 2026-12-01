@@ -3,14 +3,24 @@
 //   THREE_PATH=/path/to/three.min.js  (r128; defaults to node_modules/three/build/three.min.js; without it only 2D runs)
 //   SHOTS=dir  to save screenshots
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import http from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const pw = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
-const PAGE = pathToFileURL(path.join(here, '..', 'index.html')).href;
+// Serve the game over http like a real host (file:// storage in Chromium is unreliable across reloads).
+const ROOT = path.join(here, '..');
+const server = http.createServer((req, res) => {
+  const file = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!file.startsWith(ROOT) || !existsSync(file)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': file.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream' });
+  res.end(readFileSync(file));
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const PAGE = `http://127.0.0.1:${server.address().port}/index.html`;
 const BROWSER = process.env.BROWSER || 'chromium';
 const local3 = path.join(here, '..', 'node_modules', 'three', 'build', 'three.min.js');
 const THREE_PATH = process.env.THREE_PATH || (existsSync(local3) ? local3 : '');
@@ -259,6 +269,7 @@ await step('iPad layout has no overflow', async () => {
 });
 
 await browser.close();
+server.close();
 const skipped = results.filter((r) => r.startsWith('skip')).length;
 console.log(`\n${BROWSER}: ${results.length - failed - skipped}/${results.length - skipped} passed${skipped ? `, ${skipped} skipped (${HAS_GL ? 'no three.js' : 'no WebGL'})` : ''}`);
 process.exit(failed ? 1 : 0);
