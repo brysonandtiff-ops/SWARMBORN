@@ -1114,7 +1114,70 @@ function makeG3() {
     return { root, hip, fem, tib, tar, yaw0: o.yaw, lift0: o.lift, phase: o.phase || 0, front: !!o.front };
   }
 
+  // ---------- Imported models (Meshy or any GLB): models/manifest.json -> models/<species>-<stage>.glb ----------
+  // Optional. Missing manifest, missing files or load errors all fall back to the procedural bugs.
+  const IMPORTED = new Map();
+  const GLTF_URL = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      if (T.GLTFLoader) return resolve();
+      const el = document.createElement('script'); el.src = src; el.async = true; el.onload = resolve; el.onerror = reject; document.head.appendChild(el);
+    });
+  }
+  async function loadModels() {
+    let manifest = null;
+    try { const r = await fetch('models/manifest.json', { cache: 'no-cache' }); if (!r.ok) return; manifest = await r.json(); } catch (e) { return; }
+    if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return;
+    const entries = Object.entries(manifest).filter(([key, cfg]) => /^[a-z]+-[0-2]$/.test(key) && SW.SPECIES[key.split('-')[0]] && Object.prototype.hasOwnProperty.call(SW.SPECIES, key.split('-')[0])
+      && cfg && typeof cfg.file === 'string' && /^[\w.-]+\.glb$/i.test(cfg.file));
+    if (!entries.length) return;
+    try { await loadScriptOnce(GLTF_URL); } catch (e) { console.warn('GLTFLoader unavailable; using procedural bugs'); return; }
+    const loader = new T.GLTFLoader();
+    for (const [key, cfg] of entries) {
+      try {
+        const gltf = await new Promise((res, rej) => loader.load('models/' + cfg.file, res, undefined, rej));
+        const num = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+        IMPORTED.set(key, { scene: gltf.scene, yaw: cfg.yaw == null ? null : num(cfg.yaw, -360, 360, 0), scale: num(cfg.scale, 0.2, 5, 1), lift: num(cfg.lift, -0.5, 0.5, 0) });
+      } catch (e) { console.warn('Model failed to load, using procedural:', key); }
+    }
+    if (IMPORTED.size) { portraits.clear(); window.dispatchEvent(new Event('g3models')); }
+  }
+  const speciesOf = (look) => SW.SPECIES_IDS.find((id) => SW.SPECIES[id].look === look) || null;
+  function buildImported(entry, stage) {
+    const root = new T.Group(), body = new T.Group(); root.add(body);
+    const model = entry.scene.clone(true), mats = [];
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      const list = Array.isArray(o.material) ? o.material : [o.material];
+      const cl = list.map((m) => { const c = m.clone(); mats.push(c); return c; }); // own materials, so hit flashes don't leak to other bugs
+      o.material = Array.isArray(o.material) ? cl : cl[0];
+    });
+    const pivot = new T.Group(); pivot.add(model);
+    const s0 = new T.Box3().setFromObject(model).getSize(new T.Vector3());
+    pivot.rotation.y = entry.yaw != null ? entry.yaw * Math.PI / 180 : (s0.z > s0.x * 1.1 ? Math.PI / 2 : 0); // long axis along X unless the manifest says otherwise
+    const holder = new T.Group(); holder.add(pivot); body.add(holder);
+    holder.updateMatrixWorld(true);
+    const box = new T.Box3().setFromObject(pivot), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
+    const k = 0.72 * entry.scale / Math.max(Math.max(size.x, size.z * 0.8), 1e-6);
+    pivot.position.set(-c.x, -box.min.y, -c.z); holder.scale.setScalar(k); holder.position.y = entry.lift * 0.72;
+    root.scale.setScalar(1 + stage * 0.12);
+    const emis = mats.filter((m) => m.emissive).map((m) => ({ m, c: m.emissive.clone(), i: m.emissiveIntensity }));
+    return {
+      root, body, legs: [], wings: [], tail: [], claws: [], jaws: [], antennae: [], plan: 'imported', mats, walk: 0, attack: 0,
+      flash(kk) { for (const e of emis) { if (kk > 0) { e.m.emissive.setRGB(1, 0.15, 0.08); e.m.emissiveIntensity = kk * 0.8; } else { e.m.emissive.copy(e.c); e.m.emissiveIntensity = e.i; } } },
+      glow(color, kk) { for (const e of emis) { if (kk > 0) { e.m.emissive.set(color); e.m.emissiveIntensity = kk; } else { e.m.emissive.copy(e.c); e.m.emissiveIntensity = e.i; } } },
+      dispose() { mats.forEach((m) => m.dispose()); }, // geometry and textures stay shared with the cached model
+    };
+  }
+
   function buildBug(look, stage) {
+    const sp = IMPORTED.size ? speciesOf(look) : null;
+    const imp = sp && IMPORTED.get(`${sp}-${stage}`);
+    if (imp) { try { return buildImported(imp, stage); } catch (e) { console.warn('Imported model failed, using procedural', e); } }
+    return buildProcedural(look, stage);
+  }
+  function buildProcedural(look, stage) {
     const p = look.parts, c1 = look.c1, c2 = look.c2;
     const root = new T.Group(), body = new T.Group(); root.add(body);
     const plan = p.segmented ? 'myriapod' : (p.plates || (p.wide && p.banded && p.legs === 4)) ? 'isopod' : (p.legs === 4 && !p.wings) ? 'arachnid' : 'insect';
@@ -1125,7 +1188,7 @@ function makeG3() {
     const jawM = M(chitin(shade(c1, 0.32), { coat: 1, rough: 0.25 }));
     const eyeM = new T.MeshPhysicalMaterial({ color: 0x0b0b0b, roughness: 0.15, metalness: 0.3, clearcoat: 1, flatShading: true });
     const add = (o, parent = body) => { parent.add(o); return o; };
-    const legs = [], wings = [], tail = [], claws = [], jaws = [], antennae = [];
+    const legs = [], wings = [], tail = [], segs = [], claws = [], jaws = [], antennae = []; // segs: centipede body segments; tail: scorpion tail joints (a hybrid can have both)
     let head = { x: 0.15, y: 0.16, r: 0.065 }, rear = { x: -0.35, y: 0.16 }, back = { x: -0.15, y: 0.25, len: 0.3, r: 0.1 }, thoraxTop = { x: 0, y: 0.22 };
     const bodyTexStyle = p.banded && plan === 'insect' ? 'stripes' : p.mark ? 'dorsal' : p.shell ? 'striate' : 'plain';
 
@@ -1224,11 +1287,11 @@ function makeG3() {
         const sm = new T.Mesh(latheGeo(sl * 1.15, 0.05 - Math.abs(i - 5) * 0.0012, PROF.barrel, { sy: 0.42, sz: 1.25 }), segM); sm.position.y = H; g.add(sm);
         const band = new T.Mesh(new T.BoxGeometry(0.01, 0.006, 0.11), accent); band.position.set(-sl * 0.5, H + 0.02, 0); g.add(band);
         if (i > 0) for (const s of [1, -1]) legs.push(buildLeg({ at: V(0, H - 0.005, s * 0.05), side: s, yaw: -0.15 - i * 0.03, lift: 0.5, L: 0.13 + i * 0.004 + (i === segN - 1 ? 0.12 : 0), r: 0.0075, mat: legM2, accent, kind: 'short', phase: i * 0.55 + (s > 0 ? 0 : Math.PI) }, g));
-        tail.push(g); prev = g;
+        segs.push(g); prev = g;
       }
-      const hd = new T.Mesh(latheGeo(0.075, 0.052, PROF.head, { sy: 0.45, sz: 1.3 }), segM); hd.position.set(0.05, H + 0.003, 0); tail[0].add(hd);
+      const hd = new T.Mesh(latheGeo(0.075, 0.052, PROF.head, { sy: 0.45, sz: 1.3 }), segM); hd.position.set(0.05, H + 0.003, 0); segs[0].add(hd);
       head = { x: 0.36, y: H + 0.01, r: 0.04 }; rear = { x: 0.3 - sl * segN, y: H }; back = { x: 0, y: H + 0.03, len: 0.8, r: 0.05 }; thoraxTop = { x: 0.2, y: H + 0.03 };
-      for (const z of [1, -1]) { const e = add(new T.Mesh(new T.SphereGeometry(0.008, 8, 6), eyeM), tail[0]); e.position.set(0.075, H + 0.02, z * 0.03); }
+      for (const z of [1, -1]) { const e = add(new T.Mesh(new T.SphereGeometry(0.008, 8, 6), eyeM), segs[0]); e.position.set(0.075, H + 0.02, z * 0.03); }
     }
 
     // ---- head + tail parts (shared by all body plans; hybrids mix these) ----
@@ -1331,7 +1394,7 @@ function makeG3() {
     const sc = 1 + stage * 0.12; root.scale.setScalar(sc);
     const emis = mats.map((m) => m.emissive ? { m, c: m.emissive.clone(), i: m.emissiveIntensity } : null).filter(Boolean);
     return {
-      root, body, legs, wings, tail, claws, jaws, antennae, plan, mats, walk: 0, attack: 0,
+      root, body, legs, wings, tail, segs, claws, jaws, antennae, plan, mats, walk: 0, attack: 0,
       flash(k) { for (const e of emis) { if (k > 0) { e.m.emissive.setRGB(1, 0.15, 0.08); e.m.emissiveIntensity = k * 0.8; } else { e.m.emissive.copy(e.c); e.m.emissiveIntensity = e.i; } } },
       glow(color, k) { for (const e of emis) { if (k > 0) { e.m.emissive.set(color); e.m.emissiveIntensity = k; } else { e.m.emissive.copy(e.c); e.m.emissiveIntensity = e.i; } } },
       dispose() { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isLineSegments) o.material.dispose(); }); mats.forEach((m) => m.dispose()); },
@@ -1342,6 +1405,7 @@ function makeG3() {
   function animateIdle(b, t, speed = 1) {
     const w = b.walk || 0, atk = b.attack || 0;
     b.body.position.y = Math.sin(t * 3.1) * 0.004 * (1 - w);
+    if (b.plan === 'imported') { b.body.rotation.z = atk * 0.16; b.body.position.y += w * Math.abs(Math.sin(t * 18)) * 0.012; return; } // static mesh: rear up to attack, skitter when moving
     const f = (b.plan === 'insect' ? 6 : 4.5) * speed * (1 + w * 2.2), amp = 0.05 + w * 0.32, lift = 0.02 + w * 0.3;
     for (const lg of b.legs) {
       const ph = t * f + lg.phase;
@@ -1354,8 +1418,8 @@ function makeG3() {
       const flap = atk > 0.05 || w > 0.3 ? Math.sin(t * 55 + wg.pair) * 0.6 : Math.sin(t * 9) * 0.03;
       wg.g.rotation.x = -(0.05 + Math.max(atk, w * 0.6) * 0.5 + flap * Math.max(atk, w, 0.05));
     }
-    if (b.plan === 'myriapod') b.tail.forEach((g, i) => { g.rotation.y = Math.sin(t * 3 * speed - i * 0.6) * (0.05 + w * 0.08); });
-    else b.tail.forEach((s, i) => { s.j.rotation.z = s.base + atk * (i === 0 ? 0.35 : 0.3) + Math.sin(t * 2 + i) * 0.02; });
+    if (b.segs) b.segs.forEach((g, i) => { g.rotation.y = Math.sin(t * 3 * speed - i * 0.6) * (0.05 + w * 0.08); });
+    b.tail.forEach((s, i) => { s.j.rotation.z = s.base + atk * (i === 0 ? 0.35 : 0.3) + Math.sin(t * 2 + i) * 0.02; });
     for (const c of b.claws) { const o = c.base + (Math.sin(t * 1.7) * 0.05 + atk) * c.open; if (c.yaw) c.g.rotation.y = o; else c.g.rotation.z = c.base + atk * c.open; }
     for (const j of b.jaws) { if (j.horn) j.g.rotation.z = j.base + atk * 0.35; else j.g.rotation.y = j.z * (Math.sin(t * 2.3) * 0.06 + atk * 0.35); }
     for (const a of b.antennae) a.g.rotation.y = Math.sin(t * 1.9 + a.z) * 0.12 + a.z * w * 0.1;
@@ -1708,6 +1772,7 @@ function makeG3() {
       if (kind === 'pguard') { R.particles.burst(F.b.root.position.clone().add(V(F.dir * 0.3, 0.3, 0)), '#bfe6ff', 26, 0.9, 1.2); R.shake = 0.05; }
       if (kind === 'interrupt') { F.charging = false; R.particles.burst(F.b.root.position.clone().add(V(0, 0.4, 0)), '#ffe066', 22, 1.2, 0.9); R.shake = 0.07; }
     },
+    plans() { return R && R.fighters ? { p: R.fighters.p.b.plan, e: R.fighters.e.b.plan } : null; },
     screenPos(side) {
       if (!R || !R.fighters || !R.fighters[side] || !R.host) return null;
       const v = R.fighters[side].b.root.position.clone().add(V(0, 0.55, 0)).project(R.camera);
@@ -1806,7 +1871,8 @@ function makeG3() {
     if (R) applyQuality(q === 'low');
     if (VW) VW.renderer.setPixelRatio(q === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   }
-  return { ok: true, Arena, Viewer, setQuality, buildBug, portrait, portraitCached, portraitKey };
+  loadModels();
+  return { ok: true, Arena, Viewer, setQuality, buildBug, portrait, portraitCached, portraitKey, importedModels: () => [...IMPORTED.keys()] };
 }
 // three.js loads async. The game starts in 2D and upgrades when (and if) it arrives.
 window.G3 = { ok: false };
@@ -2935,6 +3001,7 @@ try { if (navigator.getGamepads && Array.prototype.some.call(navigator.getGamepa
 // ---------- 3D lifecycle + error guard ----------
 let lostCount = 0;
 window.addEventListener('g3ready', () => { G().setQuality(g3Quality()); if (!BT && !document.querySelector('.sheet')) render(); });
+window.addEventListener('g3models', () => { if (!BT && !document.querySelector('.sheet')) render(); }); // imported models arrived: refresh portraits and turntables
 window.addEventListener('g3lost', (e) => {
   lostCount++;
   const giveUp = lostCount >= 2; // keeps failing: stay in 2D for this session

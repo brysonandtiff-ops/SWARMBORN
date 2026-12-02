@@ -62,7 +62,8 @@ const skip = (name, why) => { results.push(`skip ${name} (${why})`); console.log
 const phone = pw.devices['iPhone 13'];
 const isMobileCapable = BROWSER !== 'firefox'; // Firefox has no isMobile emulation
 
-async function open({ device = 'phone', three = 'serve', delay = 0, settings = { speed: 'fast', sound: false, timing: false }, save = null, pad = false } = {}) {
+const GLTF_LOADER = THREE_PATH ? path.join(path.dirname(THREE_PATH), '..', 'examples', 'js', 'loaders', 'GLTFLoader.js') : '';
+async function open({ device = 'phone', three = 'serve', delay = 0, settings = { speed: 'fast', sound: false, timing: false }, save = null, pad = false, models = null } = {}) {
   const opts = device === 'phone' ? (isMobileCapable ? { ...phone } : { viewport: { width: 390, height: 844 }, hasTouch: true })
     : device === 'ipad' ? (isMobileCapable ? { ...pw.devices['iPad (gen 7)'] } : { viewport: { width: 810, height: 1080 } })
     : { viewport: { width: 1920, height: 1080 } };
@@ -70,10 +71,15 @@ async function open({ device = 'phone', three = 'serve', delay = 0, settings = {
   const page = await ctx.newPage();
   lastPage = page;
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => { if (!errors.length) console.log(`       first page error: ${(e.stack || e.message).split('\n').slice(0, 4).join(' <- ')}`); errors.push(e.message); });
   page.on('crash', () => console.log(`       ! ${BROWSER} page crashed`));
   await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
   await page.route('**/fonts.gstatic.com/**', (r) => r.abort());
+  await page.route('https://cdn.jsdelivr.net/**', (r) => (GLTF_LOADER && existsSync(GLTF_LOADER) ? r.fulfill({ path: GLTF_LOADER, contentType: 'application/javascript' }) : r.abort()));
+  if (models) {
+    await page.route('**/models/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(models.manifest) }));
+    for (const [name, file] of Object.entries(models.files)) await page.route(`**/models/${name}`, (r) => r.fulfill({ path: file, contentType: 'model/gltf-binary' }));
+  }
   await page.route('https://cdnjs.cloudflare.com/**', async (r) => {
     if (three === 'block' || !THREE_PATH) return r.abort();
     if (delay) await new Promise((res) => setTimeout(res, delay));
@@ -152,7 +158,7 @@ await step('full playthrough on phone (all modes)', async () => {
   await page.reload();
   const after = await page.evaluate(() => ({ w: SWUI.state.wins, raw: (localStorage.getItem('swarmborn.save.v1') || '').length, keys: Object.keys(localStorage), href: location.href }));
   assert(after.w === persistBefore.w, `progress persists (before ${JSON.stringify(persistBefore)}, after ${JSON.stringify(after)})`);
-  assert(!errors.length, 'page errors: ' + errors.join(' | '));
+  assert(!errors.length, `page errors (${errors.length}): ` + [...new Set(errors)].join(' | '));
   await ctx.close();
 });
 
@@ -160,7 +166,8 @@ await step('battle v2: tutorial wind-up + perfect guard, timing ring, ultimate',
   const { ctx, page, errors } = await open({ settings: { speed: 'fast', sound: false, timing: true } });
   await page.fill('#pname', 'Coach'); await page.click('.starter[data-sp="scorpion"]'); await page.click('#startBtn');
   await page.waitForSelector('#moves .move.glow[data-m="strike"]');
-  await page.evaluate(() => { window.__armRing = new Promise((resolve) => { const mo = new MutationObserver(() => { if (document.querySelector('.qte')) { mo.disconnect(); setTimeout(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); }, 760); } }); mo.observe(document.body, { childList: true, subtree: true }); }); });
+  // press the instant the ring turns gold (watching its class), so a busy frame can't make the press late
+  await page.evaluate(() => { window.__armRing = new Promise((resolve) => { const mo = new MutationObserver(() => { const q = document.querySelector('.qte.hot'); if (q) { mo.disconnect(); document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); } }); mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }); });
   await page.click('#moves [data-m="strike"]');
   // press at the gold moment, timed from when the ring appears (the test harness is too slow for a human-style press)
   await page.evaluate(() => window.__armRing);
@@ -211,6 +218,32 @@ if (!CAN_3D) {
     assert(!errors.length, errors.join(' | ')); await ctx.close();
   });
 }
+
+if (CAN_3D && GLTF_LOADER && existsSync(GLTF_LOADER)) {
+  await step('imported GLB model replaces the procedural bug (Meshy drop-in)', async () => {
+    const fixture = path.join(here, 'fixtures', 'test-bug.glb');
+    const { ctx, page, errors } = await open({ models: { manifest: { 'scorpion-0': { file: 'test-bug.glb' }, 'bogus-9': { file: '../escape.glb' } }, files: { 'test-bug.glb': fixture } } });
+    await page.waitForFunction(() => window.G3.ok && window.G3.importedModels && window.G3.importedModels().includes('scorpion-0'), null, { timeout: 15000 });
+    assert((await page.evaluate(() => G3.importedModels())).length === 1, 'invalid manifest entries are ignored');
+    await page.fill('#pname', 'Meshy'); await page.click('.starter[data-sp="scorpion"]'); await page.click('#startBtn');
+    await page.waitForSelector('#pit canvas', { timeout: 10000 }); await page.waitForTimeout(1500);
+    const plans = await page.evaluate(() => G3.Arena.plans());
+    assert(plans && plans.p === 'imported' && plans.e !== 'imported', `player uses the imported model, enemy stays procedural (${JSON.stringify(plans)})`);
+    await shot(page, '11-imported-model');
+    const r = await fight(page); assert(r, 'fight finished with an imported model');
+    assert(!errors.length, errors.join(' | ')); await ctx.close();
+  });
+} else skip('imported GLB model replaces the procedural bug (Meshy drop-in)', CAN_3D ? 'no GLTFLoader' : 'no WebGL');
+
+if (CAN_3D) {
+  await step('every species pairing builds and animates (81 hybrids)', async () => {
+    const { ctx, page, errors } = await open();
+    await page.waitForFunction(() => window.G3.ok, null, { timeout: 15000 });
+    const n = await page.evaluate(() => { let n = 0; for (const a of SW.SPECIES_IDS) for (const b of SW.SPECIES_IDS) { G3.portrait(a === b ? SW.SPECIES[a].look : SW.bugLook({ hy: { a, b } }), 0); n++; } return n; });
+    assert(n === 81, `built ${n}`);
+    assert(!errors.length, `page errors (${errors.length}): ` + [...new Set(errors)].join(' | ')); await ctx.close();
+  });
+} else skip('every species pairing builds and animates (81 hybrids)', 'no WebGL');
 
 await step('corrupt save loads safely', async () => {
   const { ctx, page, errors } = await open({ save: '{"v":1,"onboarded":true,"bugs":[{"id":"x","sp":"nope"},{"id":2,"sp":"ant","level":"999"}],"amber":"lots","eggs":"no"}' });
