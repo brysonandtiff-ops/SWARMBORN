@@ -2,6 +2,7 @@
 //   BROWSER=chromium|webkit|firefox (default chromium)
 //   THREE_PATH=/path/to/three.min.js  (r128; defaults to node_modules/three/build/three.min.js; without it only 2D runs)
 //   SHOTS=dir  to save screenshots
+//   REQUIRE_WEBGL=1  fail (instead of skip) when the browser has no WebGL, so a 3D run can never pass by skipping
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
@@ -28,8 +29,14 @@ const SHOTS = process.env.SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const results = [];
-let failed = 0;
+let failed = 0, skipped = 0;
 let lastPage = null; // the most recent page, screenshotted when a step fails
+// A step that needs real WebGL is reported as SKIPPED (never as passed) when the browser has none.
+async function step3d(name, fn) {
+  if (WEBGL) return step(name, fn);
+  if (process.env.REQUIRE_WEBGL) return step(name, () => { throw new Error(HAS_GL ? 'WebGL required but three.js file missing' : 'WebGL required but not available in this browser'); });
+  skipped++; results.push(`SKIP ${name}: ${HAS_GL ? 'no three.js file' : `no WebGL in ${BROWSER} here`}; 3D not tested`); console.log(results[results.length - 1]);
+}
 async function step(name, fn) {
   const t0 = Date.now();
   try { await fn(); results.push(`ok   ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)`); }
@@ -49,22 +56,22 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 const launchArgs = BROWSER === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }
   : BROWSER === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } : {};
 const browser = await pw[BROWSER].launch(launchArgs);
-// Does this browser build have WebGL at all? Without it the game must (and does) run in 2D,
-// so 3D-only checks are reported as skipped instead of failing the run.
+// Does this browser give us real WebGL? Checked once, up front, on a blank page. Without it the game must (and does)
+// run in 2D, so 3D-only steps are reported as SKIPPED (never as passed) unless REQUIRE_WEBGL is set.
 const HAS_GL = await (async () => {
   const pg = await browser.newPage();
   const ok = await pg.evaluate(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } });
   await pg.close(); return ok;
 })();
-const CAN_3D = HAS_GL && !!THREE_PATH;
-if (!HAS_GL) console.log(`note: ${BROWSER} has no WebGL here; 3D-only steps are skipped and the 2D fallback is checked instead`);
-const skip = (name, why) => { results.push(`skip ${name} (${why})`); console.log(results[results.length - 1]); };
+const WEBGL = HAS_GL && !!THREE_PATH;
+console.log(`${BROWSER}: WebGL ${HAS_GL ? 'available' : 'NOT available'}${THREE_PATH ? '' : ' (no three.js file: 3D steps skipped)'}`);
 const phone = pw.devices['iPhone 13'];
 const isMobileCapable = BROWSER !== 'firefox'; // Firefox has no isMobile emulation
 
 async function open({ device = 'phone', three = 'serve', delay = 0, settings = { speed: 'fast', sound: false, timing: false }, save = null, pad = false } = {}) {
   const opts = device === 'phone' ? (isMobileCapable ? { ...phone } : { viewport: { width: 390, height: 844 }, hasTouch: true })
     : device === 'ipad' ? (isMobileCapable ? { ...pw.devices['iPad (gen 7)'] } : { viewport: { width: 810, height: 1080 } })
+    : device === 'fold' ? { viewport: { width: 1104, height: 832 }, hasTouch: true } // approx. unfolded Galaxy Fold, landscape (viewport emulation only)
     : { viewport: { width: 1920, height: 1080 } };
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
@@ -119,7 +126,7 @@ await step('full playthrough on phone (all modes)', async () => {
   const { ctx, page, errors } = await open();
   await shot(page, '01-onboard');
   await onboard(page);
-  if (CAN_3D) assert(await page.evaluate(() => window.G3.ok), '3D should be ready');
+  if (WEBGL) assert(await page.evaluate(() => window.G3.ok), '3D should be ready');
   await page.click('#quickBtn'); await page.waitForTimeout(1500); await shot(page, '02-battle');
   await fight(page); await shot(page, '03-end'); await page.click('#doneBtn');
   for (let i = 0; i < 4; i++) { await page.click('#quickBtn'); await fight(page); await page.click('#doneBtn'); }
@@ -162,8 +169,15 @@ await step('battle v2: tutorial wind-up + perfect guard, timing ring, ultimate',
   await page.waitForSelector('#moves .move.glow[data-m="strike"]');
   await page.evaluate(() => { window.__armRing = new Promise((resolve) => { const mo = new MutationObserver(() => { if (document.querySelector('.qte')) { mo.disconnect(); setTimeout(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); }, 760); } }); mo.observe(document.body, { childList: true, subtree: true }); }); });
   await page.click('#moves [data-m="strike"]');
-  // press at the gold moment, timed from when the ring appears (the test harness is too slow for a human-style press)
-  await page.evaluate(() => window.__armRing);
+  // Press when the ring turns gold. Two ways, whichever comes first: in the same task the gold class appears (exact on a
+  // fast machine), or timed from when the ring appeared (the game also accepts a tap inside the gold window).
+  await page.evaluate(() => new Promise((resolve) => {
+    if (window.__armRing) window.__armRing.then(resolve);
+    const press = () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); };
+    if (document.querySelector('.qte.hot')) return press();
+    const mo = new MutationObserver(() => { if (document.querySelector('.qte.hot')) { mo.disconnect(); press(); } });
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+  }));
   await page.waitForSelector('.qte.perfect', { timeout: 2000 });
   await page.waitForSelector('#hud-e .c-wind', { timeout: 8000 });
   await page.waitForSelector('.hint.warn', { timeout: 8000 }); // shown once the turn finishes
@@ -188,11 +202,8 @@ await step('2D fallback when three.js is blocked', async () => {
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 
-if (!CAN_3D) {
-  skip('slow CDN: boots in 2D, upgrades to 3D', HAS_GL ? 'no three.js' : 'no WebGL');
-  skip('WebGL context loss mid-fight falls back to 2D', HAS_GL ? 'no three.js' : 'no WebGL');
-} else {
-  await step('slow CDN: boots in 2D, upgrades to 3D', async () => {
+{
+  await step3d('slow CDN: boots in 2D, upgrades to 3D', async () => {
     const { ctx, page, errors } = await open({ delay: 2500 });
     assert(await page.isVisible('#startBtn'), 'page usable before three.js arrives');
     await onboard(page);
@@ -201,7 +212,7 @@ if (!CAN_3D) {
     assert(!errors.length, errors.join(' | ')); await ctx.close();
   });
 
-  await step('WebGL context loss mid-fight falls back to 2D', async () => {
+  await step3d('WebGL context loss mid-fight falls back to 2D', async () => {
     const { ctx, page, errors } = await open();
     await onboard(page);
     await page.click('#quickBtn'); await page.waitForSelector('#pit canvas');
@@ -219,6 +230,79 @@ await step('corrupt save loads safely', async () => {
   assert(st.n === 1 && st.lv === 20 && st.amber === 60, JSON.stringify(st));
   const { ctx: c2, page: p2 } = await open({ save: 'not json at all' });
   assert(await p2.isVisible('#startBtn'), 'garbage save starts fresh'); await c2.close();
+  assert(!errors.length, errors.join(' | ')); await ctx.close();
+});
+
+// Every species and every two-parent hybrid builds and animates in 3D without a page error.
+// (Regression: a centipede+scorpion hybrid used to throw on every frame.)
+await step3d('every species and hybrid model animates without errors', async () => {
+  const { ctx, page, errors } = await open({ device: 'tv' });
+  await page.waitForFunction(() => window.G3.ok, null, { timeout: 15000 });
+  const n = await page.evaluate(async () => {
+    const looks = SW.SPECIES_IDS.map((a) => SW.bugLook(SW.makeBug(a, 5)));
+    for (const a of SW.SPECIES_IDS) for (const c of SW.SPECIES_IDS) if (a !== c) looks.push(SW.bugLook(SW.splice(SW.makeBug(a, 5), SW.makeBug(c, 5))));
+    for (const look of looks) {
+      const host = document.createElement('div'); host.className = 'v3d'; host.style.cssText = 'width:120px;height:120px'; document.body.appendChild(host);
+      window.G3.Viewer.mount(host, look, 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); host.remove();
+    }
+    return looks.length;
+  });
+  assert(n === 81, `checked ${n} models`);
+  assert(!errors.length, errors.slice(0, 3).join(' | ')); await ctx.close();
+});
+
+// Quick Duel in the Amber Pit: Scorpion vs Spider, full-screen 3D, real rules, victory / defeat sequence.
+await step3d('quick duel 3D: Amber Pit, scorpion vs spider, full-screen, KO sequence', async () => {
+  const { ctx, page, errors } = await open();
+  await onboard(page, 'scorpion');
+  await page.waitForFunction(() => window.G3.ok, null, { timeout: 15000 });
+  const gpu = await page.evaluate(() => window.G3.gpu());
+  console.log(`   WebGL renderer: ${gpu && gpu.renderer} (${gpu && gpu.version})`);
+  assert(/Scorpion/.test(await page.textContent('#duelBtn')) && /Spider/.test(await page.textContent('#duelBtn')), 'duel card names the matchup');
+  await page.click('#duelBtn');
+  await page.waitForSelector('#battle .bt.immersive #pit canvas');
+  const info = await page.evaluate(() => window.G3.Arena.info());
+  assert(info.theme === 'amberpit' && info.open && !info.tankVisible, 'open Amber Pit arena, no glass tank: ' + JSON.stringify(info));
+  assert(info.kinds.p === 'scorpion' && info.kinds.e === 'spider', 'signature move sets: ' + JSON.stringify(info.kinds));
+  const pit = await page.evaluate(() => { const r = document.querySelector('#pit').getBoundingClientRect(); return { w: r.width / innerWidth, h: r.height / innerHeight }; });
+  assert(pit.w > 0.99 && pit.h > 0.99, 'arena fills the screen: ' + JSON.stringify(pit));
+  assert(/Turn 1/.test(await page.textContent('#turnPill')), 'turn indicator');
+  await page.waitForTimeout(2000); await shot(page, '11-duel');
+  // play it out; the end card waits for the knockout to play
+  for (let i = 0; i < 400 && !(await page.evaluate(() => SWUI.battle && SWUI.battle.B.over)); i++) {
+    const order = (await page.locator('#hud-e .c-wind').count()) ? ['guard'] : ['ultimate', 'special', 'strike'];
+    for (const m of order) { const b = page.locator(`#moves .move[data-m="${m}"]:not([disabled])`); if (await b.count()) { await b.click({ timeout: 2000 }).catch(() => {}); break; } }
+    await page.waitForTimeout(120);
+  }
+  const loser = await page.evaluate(() => SWUI.battle.B.winner === 'p' ? 'e' : 'p');
+  assert(!(await page.isVisible('#doneBtn')), 'end card waits for the KO sequence');
+  await page.waitForFunction((l) => window.G3.Arena.info().dead[l], loser, { timeout: 3000 });
+  await page.waitForSelector('#doneBtn', { timeout: 8000 }); await shot(page, '12-duel-end');
+  assert(await noOverflow(page), 'no horizontal overflow');
+  await page.click('#doneBtn'); assert(await page.isVisible('#duelBtn'), 'back to the arena');
+  assert(!errors.length, errors.join(' | ')); await ctx.close();
+});
+
+await step3d('quick duel 3D on a Fold-size landscape screen: controls beside the arena', async () => {
+  const { ctx, page, errors } = await open({ device: 'fold' });
+  await onboard(page, 'scorpion'); await page.waitForFunction(() => window.G3.ok, null, { timeout: 15000 });
+  await page.click('#duelBtn'); await page.waitForSelector('#battle .bt.immersive #pit canvas');
+  const side = await page.evaluate(() => { const r = document.querySelector('.bt-side').getBoundingClientRect(); return { left: r.left / innerWidth, w: r.width / innerWidth }; });
+  assert(side.left > 0.55 && side.w < 0.45, 'controls sit in a right-hand column: ' + JSON.stringify(side));
+  const big = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#moves .move')].map((b) => b.getBoundingClientRect().height)));
+  assert(big >= 64, 'move buttons stay large: ' + big);
+  await page.waitForTimeout(2000); await shot(page, '13-duel-fold');
+  assert(await noOverflow(page), 'no overflow'); assert(!errors.length, errors.join(' | ')); await ctx.close();
+});
+
+await step('quick duel without 3D: genuine 2D fallback', async () => {
+  const { ctx, page, errors } = await open({ three: 'block' });
+  await onboard(page, 'spider');
+  assert(/Scorpion/.test(await page.textContent('#duelBtn')), 'a spider meets a rival scorpion');
+  await page.click('#duelBtn');
+  assert(await page.locator('#f-p svg').count() === 1 && !(await page.locator('#battle .bt.immersive').count()), '2D pit, standard layout');
+  assert(/Turn 1/.test(await page.textContent('#turnPill')), 'turn indicator in 2D');
+  const r = await fight(page); assert(r, 'duel finishes in 2D');
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 
@@ -268,8 +352,7 @@ await step('iPad layout has no overflow', async () => {
   assert(await noOverflow(page), 'no overflow on iPad'); await ctx.close();
 });
 
-await browser.close();
-server.close();
-const skipped = results.filter((r) => r.startsWith('skip')).length;
-console.log(`\n${BROWSER}: ${results.length - failed - skipped}/${results.length - skipped} passed${skipped ? `, ${skipped} skipped (${HAS_GL ? 'no three.js' : 'no WebGL'})` : ''}`);
+await browser.close(); server.close();
+const ran = results.length - skipped;
+console.log(`\n${BROWSER}: ${ran - failed}/${ran} passed, ${failed} failed, ${skipped} skipped (WebGL ${WEBGL ? 'yes' : 'no'})${THREE_PATH ? '' : ' (no three.js file)'}`);
 process.exit(failed ? 1 : 0);

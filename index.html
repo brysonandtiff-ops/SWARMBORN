@@ -353,6 +353,53 @@ html.kbd .move kbd { display: block; }
 .next { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 12px 14px; border-radius: var(--r); background: #1f2416; border: 1px solid #55d3a055; }
 .next .label { color: var(--swarm); }
 
+/* Quick Duel entry */
+.duel-card { display: grid; gap: 6px; width: 100%; text-align: left; padding: 16px 18px; margin-bottom: 12px; border-radius: 18px; border: 1px solid var(--amber); color: var(--fg);
+  background: radial-gradient(120% 140% at 100% 0%, #b2602a55 0%, transparent 55%), linear-gradient(135deg, #3a2208, #1c1408 70%); box-shadow: 0 0 24px #f2ab3c22; }
+.duel-card .label { color: var(--amber); }
+.duel-vs { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; }
+.duel-vs i { font-style: normal; font-size: .8rem; letter-spacing: .3em; color: var(--muted); text-transform: uppercase; }
+/* Turn indicator and status icons */
+.turnpill { align-self: center; display: inline-flex; font: 600 .76rem var(--font-display); letter-spacing: .1em; text-transform: uppercase; padding: 4px 12px; border-radius: 99px; background: #0b0805cc; border: 1px solid #f2ab3c66; color: var(--amber); }
+.turnpill[hidden] { display: none; }
+.turnpill.warn { border-color: #ff8a4c; color: #ffb894; }
+.chip .ico { width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; fill: currentColor; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
+.chip .ico circle { fill: none; }
+/* Battle-first 3D layout: the arena fills the screen and the controls float on top of it */
+.bt.immersive { max-width: none; padding: 0; position: relative; }
+.bt.immersive .bt-main { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: block; }
+.bt.immersive .pit { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: 0; border: 0; border-radius: 0; }
+.bt.immersive .bt-head { position: absolute; top: 0; left: 0; right: 0; z-index: 6; pointer-events: none; background: linear-gradient(#0b0805cc, #0b080500);
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px)); }
+.bt.immersive .bt-head > * { pointer-events: auto; }
+.bt.immersive .bt-head { z-index: 7; } /* stays above the controls column on wide screens */
+.c-ko { background: #e2584a33; color: var(--bad); }
+.bt.immersive .mods { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 50px); left: 12px; right: 12px; z-index: 6; pointer-events: none; }
+.bt.immersive .hudrow { top: calc(env(safe-area-inset-top, 0px) + 52px); padding: 0 10px; background: none; }
+.bt.immersive.has-mods .hudrow { top: calc(env(safe-area-inset-top, 0px) + 82px); }
+.bt.immersive .hudrow .fhud { background: #0b0805b8; border: 1px solid #ffffff14; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.bt.immersive .hudrow .fhud.low { border-color: #e2584a99; }
+.bt.immersive .drag-hint { display: none; }
+.bt.immersive .bt-side { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; gap: 6px;
+  padding: 30px max(12px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 10px) max(12px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(to bottom, #0b080500, #0b0805c4 30%, #0b0805f2); }
+.bt.immersive .log { min-height: 2.4em; padding: 2px; text-shadow: 0 1px 3px #000; }
+.bt.immersive .moves { padding-bottom: 0; }
+.bt.immersive .move { min-height: 78px; background: #1c1810ec; }
+.bt.immersive .move.special { background: #33290fef; }
+.bt.immersive .cover { z-index: 8; }
+.bt.immersive .cover.end3d { background: linear-gradient(to bottom, #0b080500 0%, #0b080500 52%, #0b0805e6 72%, var(--bg) 88%); }
+.t-amber .pit-loading { background: radial-gradient(70% 55% at 50% 55%, #6a3412 0%, #1d0d06 78%); }
+@media (orientation: landscape) and (min-width: 700px) {
+  .bt.immersive .bt-side { left: auto; top: 0; width: clamp(270px, 30vw, 420px); justify-content: flex-end; gap: 10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 64px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) 28px;
+    background: linear-gradient(to right, #0b080500, #0b0805c8 22%, #0b0805ee); }
+  .bt.immersive .hudrow { right: clamp(270px, 30vw, 420px); }
+  .bt.immersive .bt-side .log { text-align: left; }
+  .bt.immersive .moves { grid-template-columns: 1fr; }
+  .bt.immersive .move { min-height: 76px; align-items: flex-start; padding: 10px 16px; text-align: left; }
+  .bt.immersive .move span { text-align: left; }
+}
 /* Polish: portraits, stat cards, hatching, juice, motion */
 .bugwrap.p3d img { width: 100%; height: 100%; object-fit: contain; display: block; -webkit-user-drag: none; }
 .bugwrap.p3d { transform: scale(1.15); }
@@ -823,6 +870,11 @@ const SW = (() => {
     for (let i = 0; i < Math.min(pts, 6); i++) bug.talents[order[i % 3]] = Math.min(3, bug.talents[order[i % 3]] + 1);
     return bug;
   }
+  // Quick Duel: your bug against a rival at the same level. Scorpion vs Spider is the signature matchup.
+  function duelFor(bug) {
+    const rival = bug.sp === 'spider' ? 'scorpion' : 'spider';
+    return enemyFor(rival, bug.level);
+  }
   function randomHybrid(rng, lv) {
     const a = pick(SPECIES_IDS, rng); let b = pick(SPECIES_IDS, rng); if (b === a) b = SPECIES_IDS[(SPECIES_IDS.indexOf(a) + 3) % SPECIES_IDS.length];
     const bug = makeBug(null, lv, 0); bug.hy = { a, b };
@@ -956,7 +1008,7 @@ const SW = (() => {
     EGG_WEIGHTS, SPLICE_COST,
     typeMult, mulberry32, hashStr, pick, dateKey, makeBug, isHybrid, bugType, bugName, hybridName, bugLook, bugSpecialId, bugStats,
     xpToNext, addXp, canEvolve, evolve, talentPoints, learnTalent, canSplice, splice, rollRarity, makeEgg, hatch,
-    makeFighter, newBattle, resolveTurn, aiMove, legalMove, FOCUS_MAX, winXp, winAmber, enemyFor, randomHybrid, dailyChallenge, traderOffers, encodeBug, decodeBug,
+    makeFighter, newBattle, resolveTurn, aiMove, legalMove, FOCUS_MAX, winXp, winAmber, enemyFor, duelFor, randomHybrid, dailyChallenge, traderOffers, encodeBug, decodeBug,
     moveHint, sanitizeBug, sanitizeSave, encodeSave, decodeSave,
   };
 })();
@@ -971,7 +1023,8 @@ function makeG3() {
   const T = THREE;
   const col = (h) => new T.Color(h).convertSRGBToLinear();
   const V = (x, y, z) => new T.Vector3(x, y, z);
-  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const osReduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let reduced = osReduced; // also switched on by the in-game Reduce motion setting
   const TYPE_COL = { venom: '#d872ec', armor: '#73a8e6', swarm: '#55d3a0' };
 
   function canvasTex(w, h, draw, repeat) {
@@ -1354,8 +1407,12 @@ function makeG3() {
       const flap = atk > 0.05 || w > 0.3 ? Math.sin(t * 55 + wg.pair) * 0.6 : Math.sin(t * 9) * 0.03;
       wg.g.rotation.x = -(0.05 + Math.max(atk, w * 0.6) * 0.5 + flap * Math.max(atk, w, 0.05));
     }
-    if (b.plan === 'myriapod') b.tail.forEach((g, i) => { g.rotation.y = Math.sin(t * 3 * speed - i * 0.6) * (0.05 + w * 0.08); });
-    else b.tail.forEach((s, i) => { s.j.rotation.z = s.base + atk * (i === 0 ? 0.35 : 0.3) + Math.sin(t * 2 + i) * 0.02; });
+    // b.tail can hold myriapod body segments (Groups) and scorpion tail joints ({ j, base }); a centipede+scorpion hybrid has both
+    let seg = 0, joint = 0;
+    for (const s of b.tail) {
+      if (s.j) { s.j.rotation.z = s.base + atk * (joint === 0 ? 0.35 : 0.3) + Math.sin(t * 2 + joint) * 0.02; joint++; }
+      else { s.rotation.y = Math.sin(t * 3 * speed - seg * 0.6) * (0.05 + w * 0.08); seg++; }
+    }
     for (const c of b.claws) { const o = c.base + (Math.sin(t * 1.7) * 0.05 + atk) * c.open; if (c.yaw) c.g.rotation.y = o; else c.g.rotation.z = c.base + atk * c.open; }
     for (const j of b.jaws) { if (j.horn) j.g.rotation.z = j.base + atk * 0.35; else j.g.rotation.y = j.z * (Math.sin(t * 2.3) * 0.06 + atk * 0.35); }
     for (const a of b.antennae) a.g.rotation.y = Math.sin(t * 1.9 + a.z) * 0.12 + a.z * w * 0.1;
@@ -1391,7 +1448,8 @@ function makeG3() {
   let QUALITY = 'auto';
   function applyQuality(low) {
     if (!R) return;
-    R.low = low; R.spot.castShadow = !low; R.dust.visible = !low;
+    R.low = low; const open = !!(R.theme && R.theme.th.open);
+    R.spot.castShadow = !low && !open; R.sun.castShadow = !low && open; R.dust.visible = !low && !open;
     R.renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     if (R.host) Arena._resize();
   }
@@ -1412,38 +1470,45 @@ function makeG3() {
     const hemi = new T.HemisphereLight(0x8d9670, 0x1a1108, 0.42); scene.add(hemi);
     const fill = new T.DirectionalLight(0x9fb8ff, 0.28); fill.position.set(-4, 3, 6); scene.add(fill);
     // wall + table
-    const wall = new T.Mesh(new T.PlaneGeometry(30, 14), new T.MeshBasicMaterial({ map: wallTex() })); wall.position.set(0, 3, -5); scene.add(wall);
+    // Everything that makes the glass terrarium lives in one group, so open-world arenas can hide it.
+    const tank = new T.Group(); scene.add(tank);
+    const wall = new T.Mesh(new T.PlaneGeometry(30, 14), new T.MeshBasicMaterial({ map: wallTex() })); wall.position.set(0, 3, -5); tank.add(wall);
     const table = new T.Mesh(new T.BoxGeometry(10, 0.3, 6), new T.MeshStandardMaterial({ map: woodTex(), roughness: 0.62, metalness: 0.05 }));
-    table.position.set(0, -0.27, 0.6); table.receiveShadow = true; scene.add(table);
+    table.position.set(0, -0.27, 0.6); table.receiveShadow = true; tank.add(table);
     // terrarium base + substrate
     const base = new T.Mesh(new T.BoxGeometry(W + 0.08, 0.12, D + 0.08), new T.MeshStandardMaterial({ color: 0x141410, roughness: 0.5 }));
-    base.position.y = -0.06; base.receiveShadow = true; scene.add(base);
+    base.position.y = -0.06; base.receiveShadow = true; tank.add(base);
     // arena ring
     const ring = new T.Mesh(new T.RingGeometry(0.98, 1.02, 80), new T.MeshBasicMaterial({ color: 0xf2ab3c, transparent: true, opacity: 0.22, depthWrite: false }));
-    ring.rotation.x = -Math.PI / 2; ring.scale.set(1.25, 0.62, 1); ring.position.y = 0.006; scene.add(ring);
+    ring.rotation.x = -Math.PI / 2; ring.scale.set(1.25, 0.62, 1); ring.position.y = 0.006; tank.add(ring);
     // glass + frame
     const glassM = new T.MeshStandardMaterial({ color: 0xcfe6dc, transparent: true, opacity: 0.07, roughness: 0.05, metalness: 0.1, depthWrite: false, side: T.DoubleSide });
     const panes = [[W, HT, 0, HT / 2, D / 2, 0], [W, HT, 0, HT / 2, -D / 2, 0], [D, HT, W / 2, HT / 2, 0, Math.PI / 2], [D, HT, -W / 2, HT / 2, 0, Math.PI / 2]];
-    for (const [w, h, x, y, z, ry] of panes) { const g = new T.Mesh(new T.PlaneGeometry(w, h), glassM); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); }
+    for (const [w, h, x, y, z, ry] of panes) { const g = new T.Mesh(new T.PlaneGeometry(w, h), glassM); g.position.set(x, y, z); g.rotation.y = ry; tank.add(g); }
     const streakM = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.05, depthWrite: false, blending: T.AdditiveBlending });
-    for (const [x, w] of [[-0.7, 0.18], [-0.35, 0.06], [1.0, 0.12]]) { const s = new T.Mesh(new T.PlaneGeometry(w, HT * 1.2), streakM); s.position.set(x, HT / 2, D / 2 + 0.002); s.rotation.z = 0.5; scene.add(s); }
+    for (const [x, w] of [[-0.7, 0.18], [-0.35, 0.06], [1.0, 0.12]]) { const s = new T.Mesh(new T.PlaneGeometry(w, HT * 1.2), streakM); s.position.set(x, HT / 2, D / 2 + 0.002); s.rotation.z = 0.5; tank.add(s); }
     const frameM = new T.MeshStandardMaterial({ color: 0x15140f, roughness: 0.4, metalness: 0.6 });
     const ft = 0.045;
     for (const [sx, sy, sz, x, y, z] of [
       [W, ft, ft, 0, HT, D / 2], [W, ft, ft, 0, HT, -D / 2], [W, ft, ft, 0, 0.01, D / 2], [W, ft, ft, 0, 0.01, -D / 2],
       [ft, ft, D, W / 2, HT, 0], [ft, ft, D, -W / 2, HT, 0], [ft, HT, ft, W / 2, HT / 2, D / 2], [ft, HT, ft, -W / 2, HT / 2, D / 2], [ft, HT, ft, W / 2, HT / 2, -D / 2], [ft, HT, ft, -W / 2, HT / 2, -D / 2]]) {
-      const b = new T.Mesh(new T.BoxGeometry(sx, sy, sz), frameM); b.position.set(x, y, z); b.castShadow = true; scene.add(b);
+      const b = new T.Mesh(new T.BoxGeometry(sx, sy, sz), frameM); b.position.set(x, y, z); b.castShadow = true; tank.add(b);
     }
     // lamp hood + light + visible rays
     const hood = new T.Mesh(new T.BoxGeometry(W * 0.62, 0.12, 0.55), new T.MeshStandardMaterial({ color: 0x22231c, roughness: 0.35, metalness: 0.7 }));
-    hood.position.set(0, HT + 0.09, 0); scene.add(hood);
+    hood.position.set(0, HT + 0.09, 0); tank.add(hood);
     const bulbM = new T.MeshBasicMaterial({ color: 0xffe2a8 }); const bulb = new T.Mesh(new T.PlaneGeometry(W * 0.55, 0.32), bulbM);
-    bulb.rotation.x = Math.PI / 2; bulb.position.set(0, HT + 0.025, 0); scene.add(bulb);
+    bulb.rotation.x = Math.PI / 2; bulb.position.set(0, HT + 0.025, 0); tank.add(bulb);
     const spot = new T.SpotLight(0xffd79a, 1.9, 7, 0.78, 0.65, 1.2); spot.position.set(0, HT, 0.05); spot.target.position.set(0, 0, 0.1);
     spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0008; spot.shadow.camera.near = 0.3; spot.shadow.camera.far = 4;
     scene.add(spot, spot.target);
+    // low sun for open-world arenas (off inside the terrarium)
+    const sun = new T.DirectionalLight(0xffc27a, 0); sun.position.set(-3.4, 4.4, 2.8);
+    sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006;
+    Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 0.5, far: 14 });
+    scene.add(sun, sun.target);
     const rayM = new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.035, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
-    const ray = new T.Mesh(new T.CylinderGeometry(W * 0.2, W * 0.36, HT, 32, 1, true), rayM); ray.scale.z = 0.5; ray.position.y = HT / 2; scene.add(ray);
+    const ray = new T.Mesh(new T.CylinderGeometry(W * 0.2, W * 0.36, HT, 32, 1, true), rayM); ray.scale.z = 0.5; ray.position.y = HT / 2; tank.add(ray);
     // dust motes in the light
     const dn = 160, dpos = new Float32Array(dn * 3);
     for (let i = 0; i < dn; i++) { dpos[i * 3] = (Math.random() - 0.5) * W * 0.8; dpos[i * 3 + 1] = Math.random() * HT; dpos[i * 3 + 2] = (Math.random() - 0.5) * D * 0.7; }
@@ -1462,7 +1527,7 @@ function makeG3() {
       const am = new T.Mesh(new T.RingGeometry(0.28, 0.4, 48), new T.MeshBasicMaterial({ color: 0xff7a3c, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
       am.rotation.x = -Math.PI / 2; am.position.y = 0.012; scene.add(am); auras[s] = am;
     }
-    return { renderer, scene, camera, dust, shields, auras, spot, hemi, rayM, glassM, bulbM, particles: makeParticles(scene) };
+    return { renderer, scene, camera, dust, shields, auras, spot, sun, tank, hemi, rayM, glassM, bulbM, particles: makeParticles(scene), fx: [], focusK: 0, focusT: 0 };
   }
 
   // ---------- Arena themes: one tank, dressed per biome ----------
@@ -1482,7 +1547,112 @@ function makeG3() {
     desert: { bg: '#120d07', light: 0xffc27a, power: 2.3, hemi: [0xc0a070, 0x2a1608, 0.5], ray: 0xffb860, dust: 0xffd090, glass: [0xe6dccf, 0.07] },
     cave: { bg: '#05070a', light: 0x9db8ff, power: 1.1, hemi: [0x4a5a78, 0x05060a, 0.3], ray: 0x9fc0ff, dust: 0x9fe8ff, glass: [0xbfd0e6, 0.08] },
     aquarium: { bg: '#04101a', light: 0xbfe8ff, power: 1.8, hemi: [0x5aa0c8, 0x061420, 0.55], ray: 0xaee6ff, dust: 0xd8f4ff, glass: [0x7fc8e8, 0.16], water: true },
+    // Open-world arena: no glass tank. A sunken sand pit ringed by dunes and ancient amber, under a low sun.
+    amberpit: { bg: '#b2602a', open: true, light: 0xffc48a, power: 1.55, hemi: [0xffcf9a, 0x4a220c, 0.5], ray: 0xffb860, dust: 0xffd090, glass: [0xe6dccf, 0.07], fogNear: 7, fogFar: 30 },
   };
+  // ---------- The Amber Pit (first open-world arena) ----------
+  let _dune;
+  const duneTex = () => _dune || (_dune = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#9c6a38'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(255,214,150,${0.05 + 0.05 * Math.sin(y * 0.21) ** 2})`; g.fillRect(0, y + Math.sin(y * 0.05) * 3, w, 1); } // wind ripples
+    for (let i = 0; i < 16000; i++) { g.fillStyle = Math.random() < 0.5 ? `rgba(70,40,14,${Math.random() * 0.35})` : `rgba(255,224,170,${Math.random() * 0.3})`; const s = 1 + Math.random() * 1.8; g.fillRect(Math.random() * w, Math.random() * h, s, s); }
+  }, [16, 16]));
+  let _sky;
+  const skyTex = () => _sky || (_sky = canvasTex(8, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#1d0d06'); gr.addColorStop(0.32, '#5c2a10'); gr.addColorStop(0.47, '#b2602a'); gr.addColorStop(0.5, '#b2602a'); gr.addColorStop(1, '#3a1a08');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  }));
+  const glowTex = (inner, outer) => canvasTex(128, 128, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, inner); gr.addColorStop(0.35, outer); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  // Ground height: a flat elliptical pit floor that rises into a dune rim and rolling dunes beyond.
+  const pitHeight = (x, z) => {
+    const r = Math.hypot(x / 1.3, z / 0.85), k = Math.min(1, Math.max(0, (r - 1.75) / 2.4));
+    const dunes = Math.sin(x * 0.55 + Math.sin(z * 0.3) * 1.6) * 0.38 + Math.sin(z * 0.8 + x * 0.25) * 0.2 + Math.sin((x + z) * 1.7) * 0.05;
+    return k * k * 1.05 + dunes * k + Math.sin(x * 9) * Math.cos(z * 7) * 0.004;
+  };
+  function buildAmberPit(grp, anim) {
+    // sky dome (world-aligned, so the horizon matches the fog)
+    const sky = new T.Mesh(new T.SphereGeometry(34, 32, 16), new T.MeshBasicMaterial({ map: skyTex(), side: T.BackSide, fog: false, depthWrite: false }));
+    sky.renderOrder = -1; grp.add(sky);
+    const sunGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTex('rgba(255,236,190,1)', 'rgba(255,170,80,.35)'), fog: false, depthWrite: false, blending: T.AdditiveBlending }));
+    sunGlow.position.set(-17, 5.2, -24); sunGlow.scale.set(13, 13, 1); grp.add(sunGlow);
+    // dunes
+    const gg = new T.PlaneGeometry(46, 46, 150, 150); gg.rotateX(-Math.PI / 2);
+    const gp = gg.attributes.position, gcol = new Float32Array(gp.count * 3);
+    for (let i = 0; i < gp.count; i++) {
+      const x = gp.getX(i), z = gp.getZ(i), y = pitHeight(x, z); gp.setY(i, y);
+      const crest = Math.min(1, Math.max(0, 0.82 + y * 0.18)), floor = Math.hypot(x / 1.3, z / 0.85) < 1.6 ? 0.9 : 1;
+      gcol[i * 3] = crest * floor; gcol[i * 3 + 1] = crest * floor * 0.96; gcol[i * 3 + 2] = crest * floor * 0.9;
+    }
+    gg.setAttribute('color', new T.BufferAttribute(gcol, 3)); gg.computeVertexNormals();
+    const ground = new T.Mesh(gg, new T.MeshStandardMaterial({ map: duneTex(), vertexColors: true, roughness: 0.97, metalness: 0 }));
+    ground.receiveShadow = true; grp.add(ground);
+    // the fighting ring: a faint amber line and half-buried shards marking the pit floor
+    const ringM = new T.MeshBasicMaterial({ color: 0xffa640, transparent: true, opacity: 0.28, depthWrite: false });
+    const ring = new T.Mesh(new T.RingGeometry(0.985, 1.015, 96), ringM); ring.rotation.x = -Math.PI / 2; ring.scale.set(1.55, 0.95, 1); ring.position.y = 0.008; grp.add(ring);
+    const amberM = new T.MeshStandardMaterial({ color: 0xd8700e, emissive: 0xff5a00, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.9 });
+    const amberFar = amberM.clone();
+    const shardGeo = new T.ConeGeometry(0.035, 0.11, 6);
+    for (let i = 0; i < 22; i++) {
+      const a = i / 22 * Math.PI * 2 + 0.07, sh = new T.Mesh(shardGeo, amberM);
+      sh.position.set(Math.cos(a) * 1.62, 0.03, Math.sin(a) * 1.0); sh.rotation.set(Math.sin(i * 3.1) * 0.5, i, Math.cos(i * 2.3) * 0.5); sh.scale.setScalar(0.7 + (i % 4) * 0.2); grp.add(sh);
+    }
+    // amber crystal clusters, some with ancient insects trapped inside
+    const bugM = new T.MeshBasicMaterial({ color: 0x2a1406 });
+    const trapped = (h, r) => {
+      const g = new T.Group(), bd = new T.Mesh(new T.SphereGeometry(r * 0.38, 10, 8), bugM); bd.scale.set(1.7, 0.6, 0.8); g.add(bd);
+      const hd = new T.Mesh(new T.SphereGeometry(r * 0.2, 8, 6), bugM); hd.position.x = r * 0.62; g.add(hd);
+      for (let i = 0; i < 6; i++) { const lg = new T.Mesh(new T.CylinderGeometry(r * 0.03, r * 0.03, r * 0.9, 4), bugM); lg.position.set((i % 3 - 1) * r * 0.35, 0, (i < 3 ? 1 : -1) * r * 0.32); lg.rotation.x = (i < 3 ? 1 : -1) * 1.1; g.add(lg); }
+      g.position.y = h * 0.5; g.rotation.set(0.3, Math.random() * 6, 0.4); return g;
+    };
+    const crystal = (h, r, m) => {
+      const g = new T.Group(), body = new T.Mesh(new T.CylinderGeometry(r * 0.92, r, h, 6), m); body.position.y = h / 2; body.castShadow = true; g.add(body);
+      const tip = new T.Mesh(new T.ConeGeometry(r * 0.92, r * 1.7, 6), m); tip.position.y = h + r * 0.85; g.add(tip); return g;
+    };
+    const cluster = (x, z, sc, n, withBug, m = amberM) => {
+      const c = new T.Group(); c.position.set(x, pitHeight(x, z) - 0.02 * sc, z); grp.add(c);
+      for (let i = 0; i < n; i++) {
+        const h = (0.22 + ((i * 37) % 10) / 10 * 0.32) * sc, r = (0.05 + ((i * 13) % 5) / 5 * 0.035) * sc, k = crystal(h, r, m);
+        const a = i / n * Math.PI * 2; k.position.set(Math.cos(a) * r * 1.4 * (i ? 1 : 0), 0, Math.sin(a) * r * 1.4 * (i ? 1 : 0));
+        k.rotation.set(Math.sin(a) * 0.4 * (i ? 1 : 0.2), a, -Math.cos(a) * 0.4 * (i ? 1 : 0.2)); c.add(k);
+        if (withBug && i === 0) k.add(trapped(h, r));
+      }
+      return c;
+    };
+    cluster(-1.95, -0.55, 1.15, 5, true); cluster(2.05, -0.75, 1.3, 6, true); cluster(1.75, 0.95, 0.75, 4, false); cluster(-1.6, 1.0, 0.65, 3, false);
+    for (const [x, z, sc] of [[-4.2, -2.6, 2.2], [3.6, -3.4, 2.6], [5.8, -1.2, 1.8], [-6.4, -0.6, 2.0], [-2.8, -4.6, 1.7], [1.2, -5.4, 2.1]]) cluster(x, z, sc, 5, sc > 2, amberFar);
+    // distant amber monoliths give the pit its scale
+    for (const [x, z, h] of [[-9, -12, 5.5], [7, -14, 7.2], [14, -9, 4.4], [-15, -7, 4]]) { const k = crystal(h, h * 0.13, amberFar); k.position.set(x, pitHeight(x, z) - 0.4, z); k.rotation.z = (x > 0 ? -1 : 1) * 0.12; grp.add(k); }
+    // weathered sandstone
+    const stoneM = new T.MeshStandardMaterial({ color: 0x9a6a3e, roughness: 0.95, flatShading: true });
+    for (const [x, z, s, sy] of [[-2.35, 0.25, 0.26, 0.6], [2.45, 0.1, 0.32, 0.5], [0.4, -1.45, 0.22, 0.55], [-0.9, -1.35, 0.14, 0.8], [3.2, 1.6, 0.5, 0.45], [-3.4, 1.9, 0.42, 0.5], [-1.2, -3.0, 0.7, 0.4], [4.4, -2.2, 0.55, 0.6]]) {
+      const r = new T.Mesh(new T.DodecahedronGeometry(s, 1), stoneM); r.scale.set(1.2, sy, 0.9); r.position.set(x, pitHeight(x, z) + s * sy * 0.3, z); r.rotation.y = x * 2.1; r.castShadow = r.receiveShadow = true; grp.add(r);
+    }
+    // dry grass tufts on the rim
+    const grassM = new T.MeshStandardMaterial({ color: 0x8a6a34, roughness: 0.9 });
+    for (let i = 0; i < 26; i++) { const a = i * 2.39, rr = 2.3 + (i % 5) * 0.5, x = Math.cos(a) * rr * 1.3, z = Math.sin(a) * rr * 0.85; if (z > 1.4) continue; for (let j = 0; j < 4; j++) { const h = 0.12 + j * 0.04, b = new T.Mesh(new T.ConeGeometry(0.008, h, 3), grassM); b.position.set(x + j * 0.02, pitHeight(x, z) + h / 2, z); b.rotation.set((j - 1.5) * 0.25, 0, (j - 1.5) * 0.2); grp.add(b); } }
+    // warm glow from the nearest amber
+    const glows = [[-1.95, -0.55], [2.05, -0.75]].map(([x, z]) => { const pl = new T.PointLight(0xff8a2a, 0.6, 2.4, 2); pl.position.set(x, 0.45, z); grp.add(pl); return pl; });
+    // drifting sand
+    const sn = 240, spos = new Float32Array(sn * 3);
+    for (let i = 0; i < sn; i++) { spos[i * 3] = (Math.random() - 0.5) * 12; spos[i * 3 + 1] = Math.random() * 1.1; spos[i * 3 + 2] = -4 + Math.random() * 7; }
+    const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(spos, 3));
+    const sand = new T.Points(sg, new T.PointsMaterial({ color: 0xffd8a0, size: 0.018, transparent: true, opacity: 0.6, depthWrite: false })); grp.add(sand);
+    let last = 0;
+    anim.push((t) => {
+      const dt = last ? Math.min(0.05, t - last) : 0; last = t;
+      for (let i = 0; i < sn; i++) { let x = spos[i * 3] + dt * (0.5 + (i % 7) * 0.12); if (x > 6) x = -6; spos[i * 3] = x; spos[i * 3 + 1] += Math.sin(t * 2 + i) * dt * 0.05; }
+      sg.attributes.position.needsUpdate = true;
+      // the amber answers the fight: it glows brighter as both bugs build Focus
+      if (R) R.focusK += (R.focusT - R.focusK) * Math.min(1, dt * 3);
+      const k = R ? R.focusK : 0, pulse = Math.sin(t * 2.2) * 0.05;
+      amberM.emissiveIntensity = 0.42 + k * 0.95 + pulse; amberFar.emissiveIntensity = 0.32 + k * 0.4 + pulse * 0.5;
+      ringM.opacity = 0.22 + k * 0.35; for (const pl of glows) pl.intensity = 0.45 + k * 1.3 + pulse * 2;
+    });
+  }
   function buildTheme(name) {
     const th = THEMES[name] || THEMES.garden, grp = new T.Group(), anim = [];
     const ground = (map, rough, bump) => {
@@ -1496,7 +1666,8 @@ function makeG3() {
     };
     const rock = (x, z, s, sy, color) => { const r = new T.Mesh(new T.DodecahedronGeometry(s, 1), new T.MeshStandardMaterial({ color, roughness: 0.92, flatShading: true })); r.scale.set(1, sy, 0.8 + Math.random() * 0.4); r.position.set(x, s * sy * 0.45, z); r.rotation.y = x * 3; r.castShadow = r.receiveShadow = true; grp.add(r); return r; };
     const back = (n, fn) => { for (let i = 0; i < n; i++) { const x = -W / 2 + 0.25 + Math.random() * (W - 0.5), z = -D / 2 + 0.12 + Math.random() * 0.45; fn(x, z, i); } };
-    if (name === 'desert') {
+    if (name === 'amberpit') buildAmberPit(grp, anim);
+    else if (name === 'desert') {
       ground(sandTex(), 0.95, 0.015);
       rock(-1.3, -0.62, 0.28, 0.55, 0x8a6d4c); rock(1.25, -0.6, 0.32, 0.5, 0x7d6347); rock(1.42, 0.58, 0.13, 0.7, 0x8a6d4c); rock(-1.05, -0.72, 0.15, 0.8, 0x6e5840);
       const cm = new T.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 0.7 });
@@ -1556,9 +1727,12 @@ function makeG3() {
     if (!R || R.themeName === name) return;
     if (R.theme) { R.scene.remove(R.theme.grp); R.theme.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); }); }
     R.theme = buildTheme(name); R.themeName = name; R.scene.add(R.theme.grp);
-    const th = R.theme.th;
+    const th = R.theme.th, open = !!th.open;
+    R.tank.visible = !open;
     R.scene.background = col(th.bg); R.scene.fog.color = col(th.bg);
-    R.spot.color.setHex(th.light); R.spot.intensity = th.power;
+    R.scene.fog.near = th.fogNear || 9; R.scene.fog.far = th.fogFar || 20;
+    R.spot.color.setHex(th.light); R.spot.intensity = open ? 0 : th.power;
+    R.sun.color.setHex(th.light); R.sun.intensity = open ? th.power : 0;
     R.hemi.color.setHex(th.hemi[0]); R.hemi.groundColor.setHex(th.hemi[1]); R.hemi.intensity = th.hemi[2];
     R.rayM.color.setHex(th.ray); R.dust.material.color.setHex(th.dust); R.dust.material.size = th.water ? 0.03 : 0.014;
     R.glassM.color.setHex(th.glass[0]); R.glassM.opacity = th.glass[1];
@@ -1566,6 +1740,22 @@ function makeG3() {
   }
   const ease = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
   const FIGHT_X = 0.72, BUG_SCALE = 1.55;
+  const ramp = (q, a, b) => Math.min(1, Math.max(0, (q - a) / (b - a)));
+  const bell = (q, a, b) => Math.sin(Math.PI * ramp(q, a, b));
+  const hold = (q, a, b, c, d) => ramp(q, a, b) * (1 - ramp(q, c, d)); // rise a→b, hold, fall c→d
+  // Which signature moves a model gets. Hybrids inherit them from their parts.
+  const fightKind = (b, look) => look.parts.tail ? 'scorpion' : (b.plan === 'arachnid' && look.parts.fangs) ? 'spider' : 'generic';
+  // A spider web: radial spokes plus rings, drawn as thin lines.
+  function webNet(radius, spokes = 10, rings = 4) {
+    const pts = [];
+    for (let i = 0; i < spokes; i++) { const a = i / spokes * Math.PI * 2; pts.push(0, 0, 0, Math.cos(a) * radius, 0, Math.sin(a) * radius); }
+    for (let r = 1; r <= rings; r++) {
+      const rr = radius * r / rings;
+      for (let i = 0; i < spokes; i++) { const a0 = i / spokes * Math.PI * 2, a1 = (i + 1) / spokes * Math.PI * 2, sag = 0.94 + (i % 2) * 0.04; pts.push(Math.cos(a0) * rr, 0, Math.sin(a0) * rr, Math.cos(a1) * rr * sag, 0, Math.sin(a1) * rr * sag); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+    return new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xf6f1e4, transparent: true, opacity: 0.9, depthWrite: false }));
+  }
   const DUR = { lunge: 420, hit: 420, special: 700, ultimate: 1300, dodge: 420, guard: 1100, heal: 500, win: 99999, die: 900, pguard: 700, interrupt: 600, windup: 600 };
   const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -1579,18 +1769,20 @@ function makeG3() {
       applyQuality(QUALITY === 'low' || (QUALITY === 'auto' && R.autoLow));
       R.host = host; host.prepend(R.renderer.domElement);
       R.renderer.domElement.className = 'gl';
-      R.fighters = {}; R.shot = null; R.shake = 0;
+      R.fighters = {}; R.shot = null; R.shake = 0; R.focusK = R.focusT = 0;
       for (const [s, f] of [['p', pF], ['e', eF]]) {
         const b = buildBug(f.look, f.stage); b.root.scale.multiplyScalar(BUG_SCALE);
         const dir = s === 'p' ? 1 : -1;
         b.root.position.set(-dir * FIGHT_X, 0, 0.12); b.root.rotation.y = s === 'p' ? -0.12 : Math.PI + 0.12;
         R.scene.add(b.root);
-        R.fighters[s] = { b, dir, home: b.root.position.clone(), baseRotY: b.root.rotation.y, anims: [], type: f.specialType || f.type, dead: false, charging: false };
+        R.fighters[s] = { b, dir, home: b.root.position.clone(), baseRotY: b.root.rotation.y, anims: [], type: f.specialType || f.type, dead: false, charging: false,
+          kind: fightKind(b, f.look), enter: reduced ? null : { t0: (R.vnow || performance.now()) + (s === 'e' ? 300 : 0), dur: 1500 }, status: {} };
         R.auras[s].material.color.set(TYPE_COL[f.specialType || f.type] || '#ff7a3c');
       }
       R.cam = { t0: performance.now(), intro: reduced ? 0 : 1700, dragYaw: 0, dragEl: 0, pos: null, tgt: null };
       this._resize();
       R.ro = new ResizeObserver(() => this._resize()); R.ro.observe(host);
+      const side = host.closest && host.closest('.bt') && host.closest('.bt').querySelector('.bt-side'); if (side) R.ro.observe(side);
       const cv = R.renderer.domElement; let drag = null;
       cv.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, yaw: R.cam.dragYaw, el: R.cam.dragEl }; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } };
       cv.onpointermove = (e) => { if (!drag) return; R.cam.dragYaw = Math.max(-0.7, Math.min(0.7, drag.yaw - (e.clientX - drag.x) * 0.006)); R.cam.dragEl = Math.max(-0.2, Math.min(0.35, drag.el + (e.clientY - drag.y) * 0.004)); };
@@ -1602,9 +1794,20 @@ function makeG3() {
     _resize() {
       if (!R || !R.host) return;
       const w = R.host.clientWidth || 1, h = R.host.clientHeight || 1;
-      R.renderer.setSize(w, h, false); R.camera.aspect = w / h; R.camera.updateProjectionMatrix();
-      const hf = Math.atan(Math.tan(T.MathUtils.degToRad(R.camera.fov / 2)) * R.camera.aspect);
-      R.fitDist = Math.max(3.0, Math.min(9, (R.camera.aspect < 1 ? 1.3 : 1.6) / Math.tan(hf)));
+      R.renderer.setSize(w, h, false); R.camera.aspect = w / h;
+      // Full-screen fights: frame the bugs in the part of the screen the controls don't cover.
+      let offX = 0, offY = 0, visW = w;
+      const bt = R.host.closest && R.host.closest('.bt.immersive'), side = bt && bt.querySelector('.bt-side'), hud = bt && bt.querySelector('.hudrow');
+      if (side) {
+        if (side.offsetWidth < w * 0.6) { offX = side.offsetWidth / 2; visW = w - side.offsetWidth; }
+        else offY = Math.max(0, (side.offsetHeight - (hud ? hud.offsetTop + hud.offsetHeight : 0)) / 2);
+      }
+      if (offX || offY) R.camera.setViewOffset(w, h, offX, offY, w, h); else R.camera.clearViewOffset();
+      R.camera.updateProjectionMatrix();
+      const hf = Math.atan(Math.tan(T.MathUtils.degToRad(R.camera.fov / 2)) * visW / h);
+      R.visAspect = visW / h;
+      const open = !!(R.theme && R.theme.th.open), fit = visW / h < 0.8 && open ? 1.0 : visW / h < 1 ? 1.3 : 1.6; // the steep open-arena view needs less width
+      R.fitDist = Math.max(3.0, Math.min(9, fit / Math.tan(hf)));
     },
     // Camera shots: a short cinematic framing that blends in and out of the default view.
     shot(kind, side, dur) { if (!R || reduced) return; R.shot = { kind, side, t0: performance.now(), dur: dur || 900 }; },
@@ -1614,10 +1817,13 @@ function makeG3() {
       const dt = rdt * scale; R.vnow = (R.vnow || now) + dt * 1000;
       const real = now; now = R.vnow; const t = now / 1000; // animations run on scaled time; the camera uses real time
       const c = R.cam, u = c.intro ? Math.min(1, (real - c.t0) / c.intro) : 1, k = ease(u);
-      const yaw = (1 - k) * 0.85 + c.dragYaw + Math.sin(t * 0.25) * 0.035;
-      const el = (1 - k) * 0.55 + k * 0.22 + c.dragEl;
-      const dist = R.fitDist * ((1 - k) * 2.1 + k);
-      let tgt = V(0, (R.camera.aspect < 1 ? 0.5 : 0.36) + (1 - k) * 0.35, 0.1);
+      const open = !!(R.theme && R.theme.th.open), tall = R.visAspect < 0.8;
+      // Open arenas use a three-quarter view from behind the player's bug. On tall screens it is steeper, so your bug sits
+      // near and low and the rival further up the screen. The intro starts as a wide establishing shot.
+      const yaw = (1 - k) * (open ? 1.35 : 0.85) + (open ? (tall ? -0.85 : -0.42) : 0) + c.dragYaw + (reduced ? 0 : Math.sin(real / 1000 * 0.25) * 0.035);
+      const el = (1 - k) * 0.55 + k * (open ? (tall ? 0.42 : 0.3) : 0.22) + c.dragEl;
+      const dist = R.fitDist * ((1 - k) * 2.1 + k), near = open ? Math.min(R.fitDist, 4.2) : R.fitDist; // close-ups stay close on tall screens
+      let tgt = V(open && tall ? -0.18 : 0, (R.camera.aspect < 1 ? (open ? 0.42 : 0.5) : (open ? 0.3 : 0.36)) + (1 - k) * 0.35, 0.1);
       let pos = V(tgt.x + Math.sin(yaw) * Math.cos(el) * dist, tgt.y + Math.sin(el) * dist, tgt.z + Math.cos(yaw) * Math.cos(el) * dist);
       const S = R.shot;
       if (S && R.fighters && R.fighters[S.side]) {
@@ -1626,15 +1832,20 @@ function makeG3() {
         if (q >= 1) R.shot = null;
         else {
           const side = F.dir; let sy, sd, se, st;
-          if (S.kind === 'ultimate') { sy = side * 0.55 + q * 0.9 * side; sd = R.fitDist * 0.5; se = 0.12; st = V(fp.x + side * 0.4, 0.35, fp.z); }
-          else if (S.kind === 'ko') { sy = -side * 0.35 + (real - S.t0) / 9000; sd = R.fitDist * 0.45; se = 0.3; st = V(fp.x, 0.2, fp.z); }
-          else if (S.kind === 'windup') { sy = -side * 0.45; sd = R.fitDist * 0.55; se = 0.16; st = V(fp.x, 0.32, fp.z); }
-          else { sy = side * 0.5; sd = R.fitDist * 0.6; se = 0.16; st = V(fp.x + side * 0.35, 0.33, fp.z); }
+          if (S.kind === 'ultimate') { sy = side * 0.55 + q * 0.9 * side; sd = near * 0.5; se = 0.12; st = V(fp.x + side * 0.4, 0.35, fp.z); }
+          else if (S.kind === 'ko') { sy = -side * 0.35 + (real - S.t0) / 9000; sd = near * 0.45; se = 0.3; st = V(fp.x, 0.2, fp.z); }
+          else if (S.kind === 'victory') { sy = -side * 0.75 + (real - S.t0) / 7000; sd = near * 0.66; se = 0.28; st = V(fp.x, -0.1, fp.z); } // winner sits high, above the end card
+          else if (S.kind === 'sting') { sy = -side * 0.22; sd = near * 0.72; se = 0.2; st = V(fp.x + side * 0.42, 0.38, fp.z); } // side-on, so the tail arc reads
+          else if (S.kind === 'windup') { sy = -side * 0.45; sd = near * 0.55; se = 0.16; st = V(fp.x, 0.32, fp.z); }
+          else { sy = side * 0.5; sd = near * 0.6; se = 0.16; st = V(fp.x + side * 0.35, 0.33, fp.z); }
           const sp = V(st.x + Math.sin(sy) * Math.cos(se) * sd, st.y + Math.sin(se) * sd, st.z + Math.cos(sy) * Math.cos(se) * sd);
           tgt = tgt.lerp(st, blend); pos = pos.lerp(sp, blend);
         }
       }
-      if (R.shake > 0.0005) { pos.x += (Math.random() - 0.5) * R.shake; pos.y += (Math.random() - 0.5) * R.shake; R.shake *= Math.pow(0.02, rdt); }
+      const dbg = R.debug && R.debug.cam; // QA hook: a fixed camera for pose checks
+      if (dbg) { tgt = V(dbg.x || 0, dbg.y != null ? dbg.y : 0.3, 0.1); pos = V(tgt.x + Math.sin(dbg.yaw) * Math.cos(dbg.el) * dbg.dist, tgt.y + Math.sin(dbg.el) * dbg.dist, tgt.z + Math.cos(dbg.yaw) * Math.cos(dbg.el) * dbg.dist); }
+      if (open) pos.y = Math.max(pos.y, pitHeight(pos.x, pos.z) + 0.3); // never inside a dune
+      if (R.shake > 0.0005 && !reduced) { pos.x += (Math.random() - 0.5) * R.shake; pos.y += (Math.random() - 0.5) * R.shake; R.shake *= Math.pow(0.02, rdt); }
       R.camera.position.copy(pos); R.camera.lookAt(tgt);
       // dust / bubbles + theme animation
       const dp = R.dust.geometry.attributes.position, rise = R.theme && R.theme.th.water ? 0.25 : 0.04;
@@ -1645,28 +1856,73 @@ function makeG3() {
       for (const s of ['p', 'e']) {
         const F = R.fighters[s]; if (!F) continue;
         const b = F.b; let ox = 0, oy = 0, oz = 0, flash = 0, rotX = 0, spin = 0, walk = 0, atk = 0, rollZ = 0;
+        // signature pose channels: tail strike, claw open, rear up, fangs, body pitch
+        let tailK = 0, clawK = 0, rear = 0, fang = 0, pitch = 0, wave = 0;
+        const sc = F.kind === 'scorpion', sp = F.kind === 'spider';
+        // entrance: walk in from the edge of the arena
+        if (F.enter) {
+          const q = ramp(now, F.enter.t0, F.enter.t0 + F.enter.dur);
+          ox -= F.dir * 1.9 * (1 - ease(q)); walk = Math.max(walk, q < 1 ? 1 : 0);
+          if (q >= 1) { F.enter = null; F.anims.push({ kind: 'taunt', t0: now, dur: 1000 }); }
+        }
         F.anims = F.anims.filter((a) => now - a.t0 < a.dur);
         for (const a of F.anims) {
           const q = (now - a.t0) / a.dur, sn = Math.sin(Math.PI * q);
-          if (a.kind === 'lunge') { ox += F.dir * 0.55 * sn; walk = Math.max(walk, sn); atk = Math.max(atk, sn); }
-          else if (a.kind === 'hit') { ox -= F.dir * 0.16 * sn; flash = Math.max(flash, 1 - q); }
-          else if (a.kind === 'special') { oy += 0.22 * sn; ox += F.dir * 0.55 * Math.sin(Math.PI * Math.min(1, q * 1.3)); atk = Math.max(atk, Math.min(1, sn * 1.6)); walk = Math.max(walk, sn); }
-          else if (a.kind === 'ultimate') { oy += 0.45 * Math.sin(Math.PI * Math.min(1, q * 1.2)); ox += F.dir * 0.6 * Math.sin(Math.PI * Math.min(1, q * 1.1)); spin += q < 0.6 ? q / 0.6 * Math.PI * 2 : 0; atk = 1; walk = 1; }
+          if (a.kind === 'lunge') {
+            if (sc) { ox += F.dir * 0.5 * sn; walk = Math.max(walk, sn); clawK = ramp(q, 0, 0.36) * (1 - ramp(q, 0.42, 0.5) * 1.4) * (1 - ramp(q, 0.75, 1)); pitch -= 0.08 * bell(q, 0.3, 0.7); } // open wide, then snap shut past rest
+            else if (sp) { rear = Math.max(rear, bell(q, 0, 0.45) * 0.9); ox += F.dir * 0.6 * bell(q, 0.25, 0.95); fang = Math.max(fang, bell(q, 0.35, 0.7)); pitch -= 0.1 * bell(q, 0.45, 0.75); walk = Math.max(walk, bell(q, 0.25, 0.95)); }
+            else { ox += F.dir * 0.55 * sn; walk = Math.max(walk, sn); atk = Math.max(atk, sn); }
+          } else if (a.kind === 'hit') { ox -= F.dir * 0.16 * sn; pitch += 0.16 * sn; flash = Math.max(flash, 1 - q); }
+          else if (a.kind === 'special') {
+            if (sc) { ox += F.dir * 0.32 * bell(q, 0.1, 0.9); tailK += -0.55 * bell(q, 0, 0.3) + 1.1 * bell(q, 0.25, 0.75); clawK = Math.max(clawK, 0.7 * bell(q, 0, 0.7)); pitch -= 0.14 * bell(q, 0.3, 0.6); walk = Math.max(walk, bell(q, 0.1, 0.4)); }
+            else if (sp) { rear = Math.max(rear, hold(q, 0, 0.2, 0.7, 1)); ox -= F.dir * 0.12 * hold(q, 0, 0.2, 0.7, 1); wave = Math.max(wave, hold(q, 0.1, 0.25, 0.6, 0.85)); }
+            else { oy += 0.22 * sn; ox += F.dir * 0.55 * Math.sin(Math.PI * Math.min(1, q * 1.3)); atk = Math.max(atk, Math.min(1, sn * 1.6)); walk = Math.max(walk, sn); }
+          } else if (a.kind === 'ultimate') {
+            if (sc) { oy += 0.32 * bell(q, 0.05, 0.45); ox += F.dir * 0.72 * bell(q, 0.05, 0.95); tailK += 1.15 * bell(q, 0.28, 0.5) + 1.15 * bell(q, 0.52, 0.74); clawK = Math.max(clawK, bell(q, 0.08, 0.92)); pitch -= 0.15 * bell(q, 0.3, 0.75); walk = Math.max(walk, bell(q, 0, 0.3)); }
+            else if (sp) { rear = Math.max(rear, bell(q, 0, 0.25) * 0.9); oy += 0.6 * bell(q, 0.15, 0.62); ox += F.dir * 1.0 * bell(q, 0.15, 0.92); fang = Math.max(fang, bell(q, 0.4, 0.75)); pitch -= 0.28 * bell(q, 0.35, 0.62); walk = Math.max(walk, bell(q, 0.6, 0.95)); }
+            else { oy += 0.45 * Math.sin(Math.PI * Math.min(1, q * 1.2)); ox += F.dir * 0.6 * Math.sin(Math.PI * Math.min(1, q * 1.1)); spin += q < 0.6 ? q / 0.6 * Math.PI * 2 : 0; atk = 1; walk = 1; }
+          }
           else if (a.kind === 'dodge') { oz += 0.32 * sn; walk = Math.max(walk, sn); }
           else if (a.kind === 'interrupt') { ox -= F.dir * 0.28 * sn; rollZ += Math.sin(q * Math.PI * 4) * 0.25 * (1 - q); flash = Math.max(flash, (1 - q) * 0.7); }
-          else if (a.kind === 'win') { oy += Math.abs(Math.sin((now - a.t0) / 160)) * 0.1; atk = Math.max(atk, 0.5 + Math.sin((now - a.t0) / 160) * 0.5); }
+          else if (a.kind === 'taunt') { if (sc) { clawK = Math.max(clawK, bell(q, 0, 1) * 0.9); tailK += 0.45 * bell(q, 0, 1); } else if (sp) { rear = Math.max(rear, bell(q, 0, 1) * 0.75); wave = Math.max(wave, bell(q, 0, 1)); } else atk = Math.max(atk, bell(q, 0, 1) * 0.6); }
+          else if (a.kind === 'win') {
+            const w = (now - a.t0) / 1000, up = ramp(w, 0, 0.5);
+            if (sc) { clawK = Math.max(clawK, up * (0.9 + Math.sin(w * 5) * 0.12)); tailK += up * (0.35 + Math.sin(w * 3.4) * 0.18); pitch += up * 0.12; }
+            else if (sp) { rear = Math.max(rear, up * 0.85); wave = Math.max(wave, up); oy += up * 0.04; }
+            else { oy += Math.abs(Math.sin((now - a.t0) / 160)) * 0.1; atk = Math.max(atk, 0.5 + Math.sin((now - a.t0) / 160) * 0.5); }
+          }
         }
-        if (F.charging && !F.dead) { atk = Math.max(atk, 0.55 + Math.sin(t * 9) * 0.15); ox -= F.dir * 0.05; }
+        if (F.charging && !F.dead) { atk = Math.max(atk, 0.55 + Math.sin(t * 9) * 0.15); ox -= F.dir * 0.05; if (sc) tailK -= 0.3; if (sp) rear = Math.max(rear, 0.35); }
+        const dp = R.debug && R.debug.pose && R.debug.pose[s]; // QA hook: hold a pose
+        if (dp) ({ tailK = tailK, clawK = clawK, rear = rear, fang = fang, pitch = pitch, wave = wave } = dp);
+        // statuses show on the bug itself: stunned bugs sway, slowed bugs sit in a web
+        if (!F.dead && F.status.stun && !reduced) rollZ += Math.sin(t * 6) * 0.07;
         if (F.dead) { F.deadT = F.deadT || now; rotX = Math.min(1, (now - F.deadT) / DUR.die) * Math.PI; }
         b.walk = lerp(b.walk || 0, walk, Math.min(1, dt * 12)); b.attack = lerp(b.attack || 0, atk, Math.min(1, dt * 14));
+        oy += rear * 0.07;
         b.root.position.set(F.home.x + ox, F.home.y + oy + (F.dead ? Math.sin(rotX) * 0.15 + (rotX / Math.PI) * 0.3 : 0), F.home.z + oz);
-        b.root.rotation.set(rotX, F.baseRotY + spin, rollZ);
+        b.root.rotation.set(rotX, F.baseRotY + spin, rollZ + (F.dead ? 0 : pitch + rear * 0.42));
         animateIdle(b, t, F.dead ? 3 : 1);
-        if (F.dead) for (const lg of b.legs) { lg.hip.rotation.y = lg.yaw0 + Math.sin(t * 14 + lg.phase) * 0.35; lg.fem.rotation.x = -lg.lift0 - 0.8; }
+        // apply the signature pose on top of the idle/walk cycle
+        if (!F.dead) {
+          // tailK > 0 whips the tail up and over the head (the base joint does most of the swing); < 0 cocks it back
+          // the base swings forward while the middle segments straighten, so the stinger arcs past the head like a whip
+          if (tailK) { const js = b.tail.filter((sg) => sg.j); js.forEach((sg, i) => { sg.j.rotation.z -= tailK * (i === 0 ? 1.3 : i === js.length - 1 ? 0.3 : -0.2); }); }
+          if (clawK) for (const c of b.claws) { if (c.yaw) c.g.rotation.y = c.base + clawK * c.open * 1.7; else c.g.rotation.z = c.base + clawK * c.open; }
+          if (fang) for (const j of b.jaws) if (!j.horn) j.g.rotation.z = -fang * 0.7;
+          if (rear || wave) for (const lg of b.legs) if (lg.front) { lg.fem.rotation.x -= rear * 0.85 + wave * (0.25 + Math.sin(t * 7 + lg.phase) * 0.2); lg.hip.rotation.y += wave * 0.2; }
+        }
+        if (F.dead) {
+          // defeat: a short struggle on its back, then the legs curl in and go still
+          const since = now - F.deadT, struggle = Math.max(0, 1 - Math.max(0, since - DUR.die) / 1600), curl = ramp(since, DUR.die, DUR.die + 1800);
+          for (const lg of b.legs) { lg.hip.rotation.y = lg.yaw0 + Math.sin(t * 14 + lg.phase) * 0.35 * struggle; lg.fem.rotation.x = -lg.lift0 - 0.8 - curl * 0.7; if (lg.tib0 == null) lg.tib0 = lg.tib.rotation.x; lg.tib.rotation.x = lg.tib0 + curl * 0.6; }
+          if (!F.dust && since > DUR.die * 0.8) { F.dust = true; R.particles.burst(b.root.position.clone(), '#d9b07a', 26, 0.7, 0.5); R.shake = Math.max(R.shake, 0.04); }
+        }
         const pg = F.anims.find((a) => a.kind === 'pguard');
         if (flash > 0) b.flash(flash);
         else if (pg) b.glow('#9fd7ff', 0.9 * (1 - (now - pg.t0) / pg.dur));
         else if (F.charging && !F.dead) b.glow(TYPE_COL[F.type] || '#ff7a3c', 0.25 + Math.sin(t * 9) * 0.15);
+        else if (F.status.stun && !F.dead) b.glow('#ffb020', 0.1 + Math.sin(t * 6) * 0.06);
         else b.flash(0);
         const sh = R.shields[s], g = F.anims.find((a) => a.kind === 'guard');
         sh.position.set(b.root.position.x, 0.28, b.root.position.z);
@@ -1675,7 +1931,16 @@ function makeG3() {
         au.position.set(b.root.position.x, 0.012, b.root.position.z);
         au.material.opacity = F.charging && !F.dead ? 0.5 + Math.sin(t * 9) * 0.25 : 0;
         au.scale.setScalar(1 + (F.charging ? Math.sin(t * 9) * 0.08 : 0));
+        // slowed: the bug stands in a web until the effect wears off
+        if (F.status.slow && !F.dead) {
+          if (!F.net) { F.net = webNet(0.5, 12, 4); R.scene.add(F.net); }
+          F.net.visible = true; F.net.position.set(b.root.position.x, 0.02, b.root.position.z); F.net.material.opacity = 0.75;
+        } else if (F.net) F.net.visible = false;
+        // poisoned: bubbles of the poison's colour rise from the bug
+        if (F.status.poison && !F.dead && now - (F.bubbleT || 0) > 650) { F.bubbleT = now; R.particles.burst(b.root.position.clone().add(V(0, 0.2, 0)), TYPE_COL.venom, 5, 0.35, 0.45); }
       }
+      // short-lived effects (web strands, nets)
+      R.fx = R.fx.filter((e) => { const q = (now - e.t0) / e.dur; if (q >= 1) { R.scene.remove(e.obj); e.obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); return false; } e.step(Math.max(0, q)); return true; });
       R.particles.step(dt);
       R.renderer.render(R.scene, R.camera);
       if (R.onReady) { const f = R.onReady; R.onReady = null; f(); }
@@ -1695,18 +1960,56 @@ function makeG3() {
     anim(side, kind) {
       if (!R || !R.fighters || !R.fighters[side]) return;
       const F = R.fighters[side], col2 = TYPE_COL[F.type] || '#ffd27a';
-      if (kind === 'die') { F.dead = true; F.charging = false; this.shot('ko', side, Infinity); this.slowmo(1100, 0.3); return; }
+      if (kind === 'die') { F.dead = true; F.charging = false; this.shot('ko', side, 1500); this.slowmo(1100, 0.3); return; }
       if (kind === 'windup') { F.charging = true; this.shot('windup', side, 1100); return; }
       const vt = R.vnow || performance.now();
-      if (kind === 'win') { F.anims.push({ kind, t0: vt, dur: DUR.win }); R.particles.burst(F.b.root.position.clone().add(V(0, 0.5, 0)), '#f2ab3c', 40, 1.4, 1.2); return; }
+      if (kind === 'win') {
+        F.anims.push({ kind, t0: vt, dur: DUR.win }); R.particles.burst(F.b.root.position.clone().add(V(0, 0.5, 0)), '#f2ab3c', 40, 1.4, 1.2);
+        setTimeout(() => { if (R && R.fighters && R.fighters[side] === F) this.shot('victory', side, Infinity); }, 1300); return;
+      }
       F.anims.push({ kind, t0: vt, dur: DUR[kind] || 400 });
       const at = () => F.b.root.position.clone().add(V(F.dir * 0.5, 0.3, 0));
-      if (kind === 'special') { F.charging = false; this.shot('close', side, 1000); setTimeout(() => R && R.particles.burst(at(), col2, 30, 0.8, 1.1), 240); }
-      if (kind === 'ultimate') { F.charging = false; this.shot('ultimate', side, 1700); setTimeout(() => { if (!R) return; R.particles.burst(at(), col2, 70, 1.4, 1.8); R.particles.burst(at(), '#ffffff', 25, 1, 1.2); R.shake = 0.12; }, 520); }
+      const foe = R.fighters[side === 'p' ? 'e' : 'p'];
+      if (kind === 'special') {
+        F.charging = false; this.shot(F.kind === 'scorpion' ? 'sting' : 'close', side, 1000);
+        if (F.kind === 'spider' && foe) setTimeout(() => this._web(F, foe), 260);
+        else setTimeout(() => R && R.particles.burst(at(), col2, 30, 0.8, 1.1), F.kind === 'scorpion' ? 330 : 240);
+      }
+      if (kind === 'ultimate') {
+        F.charging = false; this.shot('ultimate', side, 1700);
+        if (F.kind === 'spider' && foe) setTimeout(() => this._web(F, foe), 120);
+        setTimeout(() => { if (!R) return; R.particles.burst(at(), col2, 70, 1.4, 1.8); R.particles.burst(at(), '#ffffff', 25, 1, 1.2); R.shake = 0.12; }, F.kind === 'spider' ? 720 : 520);
+      }
       if (kind === 'hit' || kind === 'bighit') { R.particles.burst(F.b.root.position.clone().add(V(0, 0.3, 0)), '#ffcf8a', kind === 'bighit' ? 22 : 10, 0.5, kind === 'bighit' ? 1 : 0.7); R.shake = Math.max(R.shake, kind === 'bighit' ? 0.07 : 0.03); if (kind === 'bighit') { F.anims[F.anims.length - 1].kind = 'hit'; this.freeze(85); } }
       if (kind === 'heal') R.particles.burst(F.b.root.position.clone().add(V(0, 0.15, 0)), '#79d67f', 14, 1.1, 0.35);
       if (kind === 'pguard') { R.particles.burst(F.b.root.position.clone().add(V(F.dir * 0.3, 0.3, 0)), '#bfe6ff', 26, 0.9, 1.2); R.shake = 0.05; }
       if (kind === 'interrupt') { F.charging = false; R.particles.burst(F.b.root.position.clone().add(V(0, 0.4, 0)), '#ffe066', 22, 1.2, 0.9); R.shake = 0.07; }
+    },
+    // Web Trap: a strand shoots from the spider to its target, then a web wraps the target and fades.
+    _web(F, foe) {
+      if (!R || !R.fighters) return;
+      const from = F.b.root.position.clone().add(V(F.dir * 0.32, 0.22, 0)), to = foe.b.root.position.clone().add(V(0, 0.18, 0));
+      const strand = new T.Group();
+      for (const off of [-0.012, 0, 0.012]) {
+        const g = new T.BufferGeometry().setFromPoints([from.clone().add(V(0, off, off)), to.clone().add(V(0, off * 2, 0))]);
+        strand.add(new T.Line(g, new T.LineBasicMaterial({ color: 0xf6f1e4, transparent: true, opacity: 0.95, depthWrite: false })));
+      }
+      R.scene.add(strand);
+      const vt = R.vnow || performance.now();
+      R.fx.push({ obj: strand, t0: vt, dur: 700, step: (q) => strand.traverse((o) => { if (o.material) o.material.opacity = 0.95 * (1 - q); }) });
+      const net = webNet(0.42, 12, 5); net.position.copy(to); net.rotation.z = Math.PI / 2; R.scene.add(net);
+      R.fx.push({ obj: net, t0: vt, dur: 1400, step: (q) => { net.scale.setScalar(0.4 + Math.min(1, q * 4) * 0.6); net.material.opacity = 0.9 * (1 - ramp(q, 0.55, 1)); } });
+      R.particles.burst(to, '#f6f1e4', 14, 0.6, 0.5);
+    },
+    // Fight state the 3D view reflects: Focus (the Amber Pit's glow) and statuses (webs, stun sway, poison bubbles).
+    setFocus(p, e) { if (R) R.focusT = Math.max(0, Math.min(1, (p + e) / 200)); },
+    setStatus(side, st) { if (R && R.fighters && R.fighters[side]) R.fighters[side].status = { stun: !!st.stun, slow: !!st.slow, poison: !!st.poison }; },
+    debug(d) { if (R) R.debug = d || null; }, // QA only: { cam: {yaw, el, dist, x, y}, pose: { p: {tailK, clawK, rear, fang, pitch, wave} } }
+    info() {
+      if (!R) return null;
+      const fs = R.fighters || {};
+      return { theme: R.themeName, open: !!(R.theme && R.theme.th.open), tankVisible: R.tank.visible, entering: Object.values(fs).some((F) => F.enter),
+        kinds: { p: fs.p && fs.p.kind, e: fs.e && fs.e.kind }, dead: { p: !!(fs.p && fs.p.dead), e: !!(fs.e && fs.e.dead) }, nets: Object.values(fs).filter((F) => F.net && F.net.visible).length };
     },
     screenPos(side) {
       if (!R || !R.fighters || !R.fighters[side] || !R.host) return null;
@@ -1717,8 +2020,9 @@ function makeG3() {
       if (!R) return;
       R.running = false; cancelAnimationFrame(R.raf);
       if (R.ro) { R.ro.disconnect(); R.ro = null; }
-      if (R.fighters) for (const s in R.fighters) { const F = R.fighters[s]; R.scene.remove(F.b.root); F.b.dispose(); }
-      R.fighters = null; R.particles.clear();
+      if (R.fighters) for (const s in R.fighters) { const F = R.fighters[s]; R.scene.remove(F.b.root); F.b.dispose(); if (F.net) { R.scene.remove(F.net); F.net.geometry.dispose(); F.net.material.dispose(); } }
+      for (const e of R.fx) { R.scene.remove(e.obj); e.obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+      R.fighters = null; R.fx = []; R.particles.clear();
       const cv = R.renderer.domElement; if (cv.parentNode) cv.parentNode.removeChild(cv);
       R.host = null;
     },
@@ -1806,7 +2110,16 @@ function makeG3() {
     if (R) applyQuality(q === 'low');
     if (VW) VW.renderer.setPixelRatio(q === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   }
-  return { ok: true, Arena, Viewer, setQuality, buildBug, portrait, portraitCached, portraitKey };
+  // Which WebGL implementation is drawing (for honest evidence: GPU vs software rendering).
+  function gpu() {
+    try {
+      const gl = (R && R.renderer.getContext()) || document.createElement('canvas').getContext('webgl');
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return { version: gl.getParameter(gl.VERSION), vendor: ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR), renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) };
+    } catch (e) { return null; }
+  }
+  const setMotion = (lessMotion) => { reduced = osReduced || !!lessMotion; };
+  return { ok: true, Arena, Viewer, setQuality, setMotion, gpu, buildBug, portrait, portraitCached, portraitKey };
 }
 // three.js loads async. The game starts in 2D and upgrades when (and if) it arrives.
 window.G3 = { ok: false };
@@ -1827,11 +2140,12 @@ window.G3 = { ok: false };
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const osReduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lessMotion = () => osReduced || SET.motion;
 
 // ---------- Settings (per device) ----------
 const SKEY = 'swarmborn.settings.v1';
-const SET = { sound: true, quality: 'auto', speed: 'normal', timing: true };
+const SET = { sound: true, quality: 'auto', speed: 'normal', timing: true, motion: false };
 try {
   const d = JSON.parse(localStorage.getItem(SKEY) || '{}');
   if (d && typeof d === 'object') {
@@ -1839,10 +2153,11 @@ try {
     if (['auto', 'high', 'low', '2d'].includes(d.quality)) SET.quality = d.quality;
     if (['normal', 'fast'].includes(d.speed)) SET.speed = d.speed;
     if (typeof d.timing === 'boolean') SET.timing = d.timing;
+    if (typeof d.motion === 'boolean') SET.motion = d.motion;
   }
 } catch (e) { /* defaults */ }
 const saveSet = () => { try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) { /* ignore */ } };
-const T = (ms) => reduced ? 60 : SET.speed === 'fast' ? Math.round(ms * 0.5) : ms;
+const T = (ms) => osReduced ? 60 : SET.speed === 'fast' ? Math.round(ms * 0.5) : ms;
 const G = () => window.G3 || { ok: false };
 const use3d = () => G().ok && SET.quality !== '2d';
 const g3Quality = () => SET.quality === '2d' ? 'low' : SET.quality;
@@ -2119,6 +2434,11 @@ function renderArena() {
     </div>
     ${art3d(bug)}
   </section>
+  <button class="duel-card" id="duelBtn">
+    <span class="label">Quick Duel · The Amber Pit</span>
+    <span class="duel-vs"><b>${esc(SW.bugName(bug))}</b><i>vs</i><b>Rival ${esc(SW.SPECIES[bug.sp === 'spider' ? 'scorpion' : 'spider'].names[0])}</b></span>
+    <span class="small">One on one, same level, no modifiers. Fight in the open sand pit.</span>
+  </button>
   ${nextStepHTML(bug)}
   <div class="mode-list">
     <button class="mode" id="storyBtn"><span class="label">Story</span><h3>Campaign</h3><span class="small">${storyTxt}</span></button>
@@ -2128,6 +2448,7 @@ function renderArena() {
   </div>
   <div class="card small stack"><span class="label">Type rule</span><div class="typechart">${typeChip('venom')} › ${typeChip('swarm')} › ${typeChip('armor')} › ${typeChip('venom')}</div><p class="muted" style="text-align:center">Each type deals 1.2× to the next one in the loop.</p></div>`;
   $('#quickBtn').onclick = quickFight;
+  $('#duelBtn').onclick = quickDuel;
   const ns = $('#nextBtn'); if (ns) ns.onclick = () => nextStep(bug).go();
   $('#storyBtn').onclick = () => go('arena', { view: 'story' });
   $('#dailyBtn').onclick = () => {
@@ -2157,6 +2478,10 @@ function nextStep(bug) {
   return null;
 }
 const nextStepHTML = (bug) => { const n = nextStep(bug); return n ? `<div class="next"><div class="stack" style="gap:2px;min-width:0"><span class="label">Next step</span><p class="small">${n.text}</p></div><button class="btn sm primary" id="nextBtn">${n.btn}</button></div>` : ''; };
+function quickDuel() {
+  const bug = activeBug(), enemy = SW.duelFor(bug);
+  startBattle({ title: 'Quick Duel', enemy, mods: [], theme: 'amberpit', enemyLabel: 'Rival', reward: { xp: SW.winXp(enemy.level), amber: SW.winAmber(enemy.level), eggW: 'quick', eggChance: 0.45 } });
+}
 function quickFight() {
   const bug = activeBug(); const rng = Math.random;
   const lv = Math.max(1, Math.min(SW.MAX_LEVEL, bug.level + Math.floor(rng() * 3) - 1));
@@ -2448,8 +2773,8 @@ const bugArtF = (f, flip) => `<div class="bugwrap">${bugSVG(f.look, f.stage, fli
 function pitHTML(B, mode3d) {
   return mode3d ? `<div class="pit pit3d" id="pit">
       <div class="hudrow"><div class="fhud" id="hud-p"></div><div class="fhud right" id="hud-e"></div></div>
-      <div class="pit-loading" id="pitLoad"><span>Building terrarium…</span></div>
-      <div class="drag-hint">Drag to look around the terrarium</div>
+      <div class="pit-loading" id="pitLoad"><span>${BT && BT.theme === 'amberpit' ? 'Entering the Amber Pit…' : 'Building terrarium…'}</span></div>
+      <div class="drag-hint">Drag to look around</div>
     </div>` : `<div class="pit" id="pit">
       <div class="fhud" id="hud-e"></div>
       <div class="fighter" id="f-e">${bugArtF(B.e, true)}</div>
@@ -2467,7 +2792,8 @@ function switchTo2D() {
   if (BT.mode3d) { try { G().Arena.unmount(); } catch (e) { /* already gone */ } }
   BT.mode3d = false;
   const pit = $('#pit'); if (pit) pit.outerHTML = pitHTML(BT.B, false);
-  drawHud();
+  const bt = document.querySelector('#battle .bt'); if (bt) bt.classList.remove('immersive');
+  drawHud(); drawMoves();
 }
 function startBattle(cfg) {
   const pBug = cfg.player || activeBug();
@@ -2478,13 +2804,15 @@ function startBattle(cfg) {
   BT = { cfg, B, busy: false, pBug, vsPending: null, mode3d: use3d(), id: Date.now() + Math.random(), theme };
   closeSheet();
   const el = $('#battle'); el.hidden = false;
-  el.innerHTML = `<div class="bt" role="region" aria-label="Battle">
+  // 3D fights are battle-first: the arena fills the screen and the controls sit on top of it.
+  el.innerHTML = `<div class="bt${BT.mode3d ? ' immersive' : ''}${theme === 'amberpit' ? ' t-amber' : ''}${B.mods.length ? ' has-mods' : ''}" role="region" aria-label="Battle">
     <div class="bt-head"><div class="row" style="gap:8px;min-width:0"><span class="label">${esc(cfg.title)}</span>${diffChip(cfg, B)}</div><div class="row" style="gap:6px"><button class="iconbtn sm" id="helpBtn" aria-label="How to fight">?</button><button class="btn sm" id="fleeBtn">Leave</button></div></div>
     ${B.mods.length ? `<div class="mods">${B.mods.map((m) => `<span class="mod"><b>${SW.MODS[m].name}</b> · ${SW.MODS[m].desc}</span>`).join('')}</div>` : ''}
     <div class="bt-main">
       ${pitHTML(B, BT.mode3d)}
       <div class="bt-side">
-        <div class="log" id="blog" aria-live="polite">${cfg.vs ? 'Player 1, pick a move.' : `A wild ${esc(B.e.name)} appears!`}</div>
+        <div class="turnpill" id="turnPill" hidden></div>
+        <div class="log" id="blog" aria-live="polite">${cfg.vs ? 'Player 1, pick a move.' : cfg.enemyLabel ? `${esc(cfg.enemyLabel)} ${esc(B.e.name)} enters the pit!` : `A wild ${esc(B.e.name)} appears!`}</div>
         <div id="bhint"></div>
         <div class="moves" id="moves"></div>
       </div>
@@ -2522,17 +2850,27 @@ function openHelp() {
     ${SET.timing ? '<div class="card small stack"><span class="label">Timing</span><p>After you attack, a ring closes in. Tap again when it turns gold for a <b>Perfect</b>: more damage, more crits and extra Focus. Missing it costs nothing.</p></div>' : ''}
     <div class="card small stack"><span class="label">Types</span><div class="typechart">${typeChip('venom')} › ${typeChip('swarm')} › ${typeChip('armor')} › ${typeChip('venom')}</div><p class="muted">▲ Strong on a move means it deals 1.2× to this enemy.</p></div>`, 'How to fight');
 }
-const STATUS_CHIP = (f) => [f.windup ? `<i class="chip c-wind">Winding up</i>` : '', f.shield ? `<i class="chip c-shield">Shield ${f.shield}</i>` : '', f.poison ? `<i class="chip c-poison">Poison ${f.poison}</i>` : '', f.slow ? '<i class="chip c-slow">Slowed</i>' : '', f.stun ? '<i class="chip c-stun">Stunned</i>' : ''].join('');
+// Status chips: an icon plus words, so they read without knowing the icons.
+const ICON = {
+  wind: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>',
+  poison: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
+  slow: '<path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/><circle cx="12" cy="12" r="5" fill="none"/>',
+  stun: '<path d="m12 2 2.6 6.4L21 9l-5 4.4L17.5 21 12 17.3 6.5 21 8 13.4 3 9l6.4-.6z"/>',
+};
+const ico = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const STATUS_CHIP = (f) => f.hp <= 0 ? '<i class="chip c-ko">Knocked out</i>' : [f.windup ? `<i class="chip c-wind">${ico('wind')}Winding up</i>` : '', f.shield ? `<i class="chip c-shield">${ico('shield')}Shield ${f.shield}</i>` : '', f.poison ? `<i class="chip c-poison">${ico('poison')}Poison ${f.poison}</i>` : '', f.slow ? `<i class="chip c-slow">${ico('slow')}Slowed ${f.slow}</i>` : '', f.stun ? `<i class="chip c-stun">${ico('stun')}Stunned</i>` : ''].join('');
 function drawHud() {
   if (!BT) return;
   const { B } = BT;
-  if (BT.mode3d) { try { G().Arena.setCharging('p', B.p.windup); G().Arena.setCharging('e', B.e.windup); } catch (e) { /* visual only */ } }
+  if (BT.mode3d) { try { const A = G().Arena; A.setCharging('p', B.p.windup); A.setCharging('e', B.e.windup); A.setStatus('p', B.p); A.setStatus('e', B.e); A.setFocus(B.p.focus, B.e.focus); } catch (e) { /* visual only */ } }
   for (const s of ['p', 'e']) {
     const f = B[s], pct = Math.max(0, f.hp / f.maxHp * 100), host = $('#hud-' + s); if (!host) continue;
     host.innerHTML = `<div class="row between"><span class="name">${esc(f.name)}</span><span class="small num">Lv ${f.level} · <span class="t-${f.type}">${SW.TYPES[f.type].name}</span></span></div>
       <div class="hp ${pct < 30 ? 'low' : ''}" role="progressbar" aria-label="${esc(f.name)} health" aria-valuemin="0" aria-valuemax="${f.maxHp}" aria-valuenow="${f.hp}"><i style="width:${pct}%"></i></div>
       <div class="focus ${f.focus >= SW.FOCUS_MAX ? 'full' : ''}" role="progressbar" aria-label="${esc(f.name)} focus" aria-valuemin="0" aria-valuemax="${SW.FOCUS_MAX}" aria-valuenow="${f.focus}"><i style="width:${f.focus / SW.FOCUS_MAX * 100}%"></i></div>
       <div class="row between small num"><span class="status">${STATUS_CHIP(f)}</span><span class="hpnum">${f.hp}/${f.maxHp}</span></div>`;
+    host.classList.toggle('low', pct < 30);
   }
 }
 const hintTag = (h) => h === 'super' ? '<em class="eff up">▲ Strong</em>' : h === 'weak' ? '<em class="eff down">▼ Weak</em>' : '';
@@ -2555,6 +2893,12 @@ function drawMoves() {
     else if (ult) { tip = 'Focus full! Your ULTIMATE is ready.'; want = 'special'; }
   }
   $('#bhint').innerHTML = tip ? `<div class="hint${foe.windup ? ' warn' : ''}">${tip}</div>` : '';
+  const pill = $('#turnPill');
+  if (pill) {
+    const who = cfg.vs ? (side === 'e' ? 'Player 2' : 'Player 1') : 'Your';
+    pill.textContent = B.over ? '' : BT.busy ? `Turn ${B.turn} · Resolving` : cfg.vs ? `Turn ${B.turn} · ${who}'s move` : foe.windup ? `Turn ${B.turn} · Enemy winding up` : `Turn ${B.turn} · Your move`;
+    pill.hidden = !pill.textContent; pill.classList.toggle('warn', !B.over && !BT.busy && !!foe.windup);
+  }
   const glow = (m) => m === want ? ' glow' : '';
   const dis = B.over || BT.busy ? 'disabled' : '';
   const sHint = SW.moveHint(f.type, foe.type), pHint = f.special.power > 0 || ult ? SW.moveHint(f.specialType, foe.type) : '';
@@ -2741,6 +3085,12 @@ function finishBattle() {
   Sfx.play(cfg.vs || won ? 'win' : 'lose'); if (leveled) setTimeout(() => Sfx.play('level'), 650); buzz(won ? [30, 60, 30] : 60);
   const loser = B.winner === 'p' ? 'e' : 'p';
   if (BT.mode3d) { fx(B.winner, 'win'); fx(loser, 'die'); }
+  const bt = BT, show = () => { if (BT === bt) showEndCard(lines, won, leveled); };
+  // In 3D the knockout plays first: the loser flips and goes still, the winner celebrates.
+  if (BT.mode3d && !lessMotion()) setTimeout(show, T(2000)); else show(); // the KO plays in slow motion first
+}
+function showEndCard(lines, won) {
+  const { B, cfg } = BT;
   const c = $('#cover'); c.hidden = false; c.classList.toggle('end3d', BT.mode3d);
   const title = cfg.vs ? 'Match over' : won ? 'Victory' : 'Defeated';
   const canAgain = !cfg.tutorial && (cfg.title === 'Quick Fight' || cfg.chaos || cfg.vs || !won);
@@ -2773,6 +3123,7 @@ function openSettings() {
     <div class="stack"><span class="label">Graphics</span>${seg('q', SET.quality, [['auto', 'Auto'], ['high', 'High'], ['low', 'Low'], ['2d', '2D']])}
       <p class="small muted">${G().ok ? 'Auto lowers detail if the 3D terrarium runs slowly. Low saves battery. 2D turns 3D off.' : '3D isn\'t available right now (it needs WebGL and the three.js download), so the game uses 2D art.'}</p></div>
     <div class="stack"><span class="label">Battle speed</span>${seg('spd', SET.speed, [['normal', 'Normal'], ['fast', 'Fast']])}</div>
+    <div class="setrow"><div><b>Reduce motion</b><p class="small muted">No camera cuts, shakes or walk-ins in 3D fights.${osReduced ? ' Your device already asks for less motion.' : ''}</p></div><button class="toggle" id="sMotion" aria-pressed="${lessMotion()}">${lessMotion() ? 'On' : 'Off'}</button></div>
     <div class="setrow"><div><b>Timing bonus</b><p class="small muted">Tap again when the ring turns gold for a Perfect hit. Turn off to skip the ring.</p></div><button class="toggle" id="sTiming" aria-pressed="${SET.timing}">${SET.timing ? 'On' : 'Off'}</button></div>
     <div class="stack"><label class="label" for="sName">Keeper name</label><div class="row"><input type="text" id="sName" maxlength="16" value="${esc(S.player)}" autocomplete="off"><button class="btn sm" id="sNameSave">Save</button></div></div>
     <div class="stack"><span class="label">Your save</span><p class="small muted">Back up your progress as a code to move it to another device or browser.</p>
@@ -2780,6 +3131,7 @@ function openSettings() {
     <div class="stack"><span class="label">Controls</span><p class="small muted">Touch or mouse. Keyboard: arrows to move, Enter to select, Esc to go back, 1 · 2 · 3 for moves. Controller: D-pad or stick to move, A select, B back, LB / RB switch tabs, X Strike, Y Special or Ultimate, RB Guard in fights, A for the timing ring, Menu for settings.</p></div>
     <button class="btn block danger" id="sReset">Start over</button>`, 'Settings');
   $('#sTiming').onclick = () => { SET.timing = !SET.timing; saveSet(); openSettings(); };
+  $('#sMotion').onclick = () => { SET.motion = !SET.motion; saveSet(); if (G().ok) G().setMotion(lessMotion()); openSettings(); };
   $('#sSound').onclick = () => { SET.sound = !SET.sound; saveSet(); openSettings(); if (SET.sound) Sfx.play('level'); };
   document.querySelectorAll('.sheet [data-q]').forEach((b) => b.onclick = () => {
     SET.quality = b.dataset.q; saveSet();
@@ -2934,7 +3286,7 @@ try { if (navigator.getGamepads && Array.prototype.some.call(navigator.getGamepa
 
 // ---------- 3D lifecycle + error guard ----------
 let lostCount = 0;
-window.addEventListener('g3ready', () => { G().setQuality(g3Quality()); if (!BT && !document.querySelector('.sheet')) render(); });
+window.addEventListener('g3ready', () => { G().setQuality(g3Quality()); G().setMotion(lessMotion()); if (!BT && !document.querySelector('.sheet')) render(); });
 window.addEventListener('g3lost', (e) => {
   lostCount++;
   const giveUp = lostCount >= 2; // keeps failing: stay in 2D for this session

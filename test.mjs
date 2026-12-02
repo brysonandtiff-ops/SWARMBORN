@@ -256,4 +256,22 @@ test('focus fills and unlocks the ultimate', () => {
   assert.ok(B2.p.focus > 0 && B2.e.focus > 0, 'trading blows builds focus');
 });
 
+test('quick duel: scorpion meets a spider at the same level, and it is a real fight', () => {
+  const sc = SW.makeBug('scorpion', 6, 1), sp = SW.makeBug('spider', 4);
+  const r1 = SW.duelFor(sc), r2 = SW.duelFor(sp), r3 = SW.duelFor(SW.makeBug('beetle', 3));
+  assert.equal(r1.sp, 'spider'); assert.equal(r1.level, 6);
+  assert.equal(r2.sp, 'scorpion'); assert.equal(r2.level, 4);
+  assert.equal(r3.sp, 'spider', 'other bugs meet the signature spider');
+  // same rules as every other fight: battles end, and neither side wins every time
+  let pWins = 0, turns = 0;
+  for (let i = 0; i < 300; i++) {
+    const B = SW.newBattle(SW.makeBug('scorpion', 6, 1), SW.duelFor(SW.makeBug('scorpion', 6, 1)));
+    const rng = SW.mulberry32(1000 + i);
+    while (!B.over && B.turn < 60) SW.resolveTurn(B, SW.aiMove(B, 'p', rng), SW.aiMove(B, 'e', rng), rng);
+    assert.ok(B.over, 'duel ends'); if (B.winner === 'p') pWins++; turns += B.turn;
+  }
+  console.log(`   scorpion vs rival spider (both AI) win rate: ${(pWins / 300).toFixed(2)}, avg turns ${(turns / 300).toFixed(1)}`);
+  assert.ok(pWins > 30 && pWins < 270, 'the duel is contested');
+});
+
 console.log(`\n${n} tests passed`);

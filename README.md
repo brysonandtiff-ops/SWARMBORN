@@ -6,6 +6,12 @@ A phone-first insect arena game built from the whiteboard designs. It's one self
 
 `SWARMBORN.html` is the owner-supplied baseline copy of the game, kept unchanged. `index.html` is the current version.
 
+**Quick Duel in the Amber Pit (first arena-combat milestone):** a featured one-on-one on the Arena tab. Your bug meets a rival at the same level, with no modifiers: a rival Spider, or a rival Scorpion if your bug is a spider. Scorpion vs Spider is the signature matchup. It uses the same battle rules as every other fight.
+- **The Amber Pit** is the first open-world arena: no glass tank, a sunken sand pit ringed by dunes, ancient amber crystals (some with insects trapped inside), a low sun and drifting sand. The amber glows brighter as both bugs build Focus.
+- **Battle-first layout:** in 3D fights the arena fills the screen, with the health bars, a turn indicator ("Turn 3 · Your move") and large move buttons on top. On wide landscape screens (Galaxy Fold unfolded, tablets, TV) the moves sit in a column on the right and the camera frames the bugs in the uncovered part.
+- **Signature animation:** bugs walk in from the edge of the pit. The scorpion pinches with its claws on Strike and cocks then whips its tail over its head on Tail Sting. The spider rears up to bite, shoots a web strand on Web Trap and leaps onto its target for its Ultimate. Status effects show on the bug: a web under a slowed bug, a sway when stunned, venom bubbles when poisoned. At a knockout the loser flips, struggles and curls its legs. The winner celebrates in its own way, and the end card waits for that sequence to play.
+- **Reduce motion** in Settings turns off camera cuts, shakes and walk-ins (the device setting is honoured too).
+
 **Other name ideas:** Chitin Clash · Brood Arena · Splice & Sting · Exo Arena. To rename, change the `<title>` and the two `SWARM<b>BORN</b>` brand spots in `index.html`.
 
 ## How to play
@@ -58,7 +64,7 @@ The controller's Menu button opens Settings. On Xbox Edge the game switches off 
 
 ## Settings
 
-Sound, graphics (Auto / High / Low / 2D), battle speed, keeper name, save backup and restore as a code, and start over. Auto drops shadows and resolution if the 3D runs below about 28 fps.
+Sound, graphics (Auto / High / Low / 2D), battle speed, reduce motion, keeper name, save backup and restore as a code, and start over. Auto drops shadows and resolution if the 3D runs below about 28 fps.
 
 ## Browser support
 
@@ -83,12 +89,16 @@ node test.mjs                 # engine, save validation, trade and backup codes
 npm install && node tests/smoke.mjs   # browser run-through (BROWSER=chromium|webkit|firefox)
 ```
 
+The smoke test serves the game over HTTP on localhost. It checks once whether the browser has WebGL. Without WebGL, the 3D steps print `SKIP` and are counted as skipped, never as passed, while the 2D fallback steps still run. `REQUIRE_WEBGL=1` turns a missing WebGL into a failure. CI sets it for Chromium, so the Chromium job always exercises real WebGL (SwiftShader software rendering on CI, not a GPU).
+
 The smoke test plays every mode on a phone. It also covers:
 - the 2D fallback with the CDN blocked, and a slow CDN that upgrades to 3D later
 - WebGL context loss in the middle of a fight
 - corrupt saves
 - keyboard-only and controller-only play at 1920×1080
 - iPad layout
+- every species and every two-parent hybrid model animating in 3D without errors
+- Quick Duel in the Amber Pit on a phone (open arena, scorpion vs spider move sets, full-screen layout, knockout sequence before the end card) and on a Fold-size landscape screen, plus the same duel in 2D
 
 CI runs it on Chromium, WebKit (Safari's engine) and Firefox.
 
