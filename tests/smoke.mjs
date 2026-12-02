@@ -12,10 +12,13 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const pw = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
-// Serve the game over HTTP on localhost, the way players load it (file:// storage behaves differently in some browsers).
+// Serve the game over http like a real host (file:// storage in Chromium is unreliable across reloads).
+const ROOT = path.join(here, '..');
 const server = http.createServer((req, res) => {
-  if (req.url.split('?')[0] !== '/' && req.url.split('?')[0] !== '/index.html') { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(readFileSync(path.join(here, '..', 'index.html')));
+  const file = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!file.startsWith(ROOT) || !existsSync(file)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': file.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream' });
+  res.end(readFileSync(file));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const PAGE = `http://127.0.0.1:${server.address().port}/index.html`;
@@ -27,30 +30,41 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const results = [];
 let failed = 0, skipped = 0;
+let lastPage = null; // the most recent page, screenshotted when a step fails
 // A step that needs real WebGL is reported as SKIPPED (never as passed) when the browser has none.
 async function step3d(name, fn) {
   if (WEBGL) return step(name, fn);
-  if (process.env.REQUIRE_WEBGL) return step(name, () => { throw new Error('WebGL required but not available in this browser'); });
-  skipped++; results.push(`SKIP ${name}: no WebGL in this browser (${BROWSER}); 3D not tested here`); console.log(results[results.length - 1]);
+  if (process.env.REQUIRE_WEBGL) return step(name, () => { throw new Error(HAS_GL ? 'WebGL required but three.js file missing' : 'WebGL required but not available in this browser'); });
+  skipped++; results.push(`SKIP ${name}: ${HAS_GL ? 'no three.js file' : `no WebGL in ${BROWSER} here`}; 3D not tested`); console.log(results[results.length - 1]);
 }
 async function step(name, fn) {
   const t0 = Date.now();
   try { await fn(); results.push(`ok   ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)`); }
-  catch (e) { failed++; results.push(`FAIL ${name}: ${e.message.split('\n')[0]}`); }
+  catch (e) {
+    failed++;
+    const lines = e.message.split('\n').map((l) => l.trim()).filter(Boolean);
+    results.push(`FAIL ${name}: ${lines[0]}`);
+    console.log(results[results.length - 1]);
+    for (const l of lines.slice(1, 6)) console.log(`       ${l}`);
+    if (SHOTS && lastPage && !lastPage.isClosed()) await lastPage.screenshot({ path: path.join(SHOTS, `${BROWSER}-FAIL-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}.png`) }).catch(() => {});
+    return;
+  }
   console.log(results[results.length - 1]);
 }
 const assert = (c, m) => { if (!c) throw new Error(m); };
 
-const launchArgs = BROWSER === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {};
+const launchArgs = BROWSER === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }
+  : BROWSER === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } : {};
 const browser = await pw[BROWSER].launch(launchArgs);
-// Does this browser give us real WebGL? Checked once, up front, on a blank page.
-const WEBGL = await (async () => {
-  if (!THREE_PATH) return false;
-  const p = await browser.newPage();
-  const ok = await p.evaluate(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } });
-  await p.close(); return ok;
+// Does this browser give us real WebGL? Checked once, up front, on a blank page. Without it the game must (and does)
+// run in 2D, so 3D-only steps are reported as SKIPPED (never as passed) unless REQUIRE_WEBGL is set.
+const HAS_GL = await (async () => {
+  const pg = await browser.newPage();
+  const ok = await pg.evaluate(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } });
+  await pg.close(); return ok;
 })();
-console.log(`${BROWSER}: WebGL ${WEBGL ? 'available' : 'NOT available'}${THREE_PATH ? '' : ' (no three.js file: 3D steps skipped)'}`);
+const WEBGL = HAS_GL && !!THREE_PATH;
+console.log(`${BROWSER}: WebGL ${HAS_GL ? 'available' : 'NOT available'}${THREE_PATH ? '' : ' (no three.js file: 3D steps skipped)'}`);
 const phone = pw.devices['iPhone 13'];
 const isMobileCapable = BROWSER !== 'firefox'; // Firefox has no isMobile emulation
 
@@ -61,8 +75,10 @@ async function open({ device = 'phone', three = 'serve', delay = 0, settings = {
     : { viewport: { width: 1920, height: 1080 } };
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
+  lastPage = page;
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('crash', () => console.log(`       ! ${BROWSER} page crashed`));
   await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
   await page.route('**/fonts.gstatic.com/**', (r) => r.abort());
   await page.route('https://cdnjs.cloudflare.com/**', async (r) => {
@@ -138,9 +154,11 @@ await step('full playthrough on phone (all modes)', async () => {
   await page.click('#sExport'); const saveCode = await page.inputValue('#saveOut');
   await page.click('#sImport'); await page.fill('#saveIn', saveCode); await page.click('#saveCheck'); await page.click('#saveApply');
   assert(await noOverflow(page), 'no horizontal overflow');
-  const wins = await page.evaluate(() => SWUI.state.wins);
+  const persistBefore = await page.evaluate(() => ({ w: SWUI.state.wins, raw: (localStorage.getItem('swarmborn.save.v1') || '').length, keys: Object.keys(localStorage), href: location.href }));
   await page.waitForTimeout(1500); // let the browser flush storage, as it would before any real reload
-  await page.reload(); const after = await page.evaluate(() => ({ w: SWUI.state.wins, n: SWUI.state.bugs.length, raw: localStorage.getItem('swarmborn.save.v1').length })); assert(after.w === wins, `progress persists (before ${wins}, after ${JSON.stringify(after)})`);
+  await page.reload();
+  const after = await page.evaluate(() => ({ w: SWUI.state.wins, raw: (localStorage.getItem('swarmborn.save.v1') || '').length, keys: Object.keys(localStorage), href: location.href }));
+  assert(after.w === persistBefore.w, `progress persists (before ${JSON.stringify(persistBefore)}, after ${JSON.stringify(after)})`);
   assert(!errors.length, 'page errors: ' + errors.join(' | '));
   await ctx.close();
 });
@@ -149,12 +167,15 @@ await step('battle v2: tutorial wind-up + perfect guard, timing ring, ultimate',
   const { ctx, page, errors } = await open({ settings: { speed: 'fast', sound: false, timing: true } });
   await page.fill('#pname', 'Coach'); await page.click('.starter[data-sp="scorpion"]'); await page.click('#startBtn');
   await page.waitForSelector('#moves .move.glow[data-m="strike"]');
+  await page.evaluate(() => { window.__armRing = new Promise((resolve) => { const mo = new MutationObserver(() => { if (document.querySelector('.qte')) { mo.disconnect(); setTimeout(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); }, 760); } }); mo.observe(document.body, { childList: true, subtree: true }); }); });
   await page.click('#moves [data-m="strike"]');
-  // Press in the same task that turns the ring gold. Polling is too slow on a busy CI runner, so watch the class change.
+  // Press when the ring turns gold. Two ways, whichever comes first: in the same task the gold class appears (exact on a
+  // fast machine), or timed from when the ring appeared (the game also accepts a tap inside the gold window).
   await page.evaluate(() => new Promise((resolve) => {
-    const press = (el) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); return el; };
-    const hot = document.querySelector('.qte.hot'); if (hot) return press(hot);
-    const mo = new MutationObserver(() => { const el = document.querySelector('.qte.hot'); if (el) { mo.disconnect(); press(el); } });
+    if (window.__armRing) window.__armRing.then(resolve);
+    const press = () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); };
+    if (document.querySelector('.qte.hot')) return press();
+    const mo = new MutationObserver(() => { if (document.querySelector('.qte.hot')) { mo.disconnect(); press(); } });
     mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
   }));
   await page.waitForSelector('.qte.perfect', { timeout: 2000 });
@@ -305,14 +326,18 @@ await step('keyboard only: onboarding, fight, tabs, back', async () => {
 
 await step('controller only (Xbox layout): navigate, fight, switch tabs', async () => {
   const { ctx, page, errors } = await open({ device: 'tv', pad: true });
-  const press = async (i) => { await page.evaluate((i) => { window.__pad.buttons[i] = { pressed: true, value: 1 }; }, i); await page.waitForTimeout(90); await page.evaluate((i) => { window.__pad.buttons[i] = { pressed: false, value: 0 }; }, i); await page.waitForTimeout(90); };
+  // hold each button for two rendered frames, so slow frames (software 3D in CI) can't miss a press
+  const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const press = async (i) => { await page.evaluate((i) => { window.__pad.buttons[i] = { pressed: true, value: 1 }; }, i); await frames(); await page.evaluate((i) => { window.__pad.buttons[i] = { pressed: false, value: 0 }; }, i); await frames(); };
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
   await page.waitForTimeout(200);
   for (let i = 0; i < 12 && (await page.evaluate(() => document.activeElement.id)) !== 'startBtn'; i++) await press(13);
   assert((await page.evaluate(() => document.activeElement.id)) === 'startBtn', 'D-pad reached start');
   await press(0);
   for (let i = 0; i < 300 && !(await page.isVisible('#doneBtn')); i++) { await press(2); }
+  assert(await page.isVisible('#doneBtn'), 'fight finished with the controller');
   await press(0);
+  await page.waitForSelector('#quickBtn', { timeout: 5000 }).catch(() => {});
   assert(await page.isVisible('#quickBtn'), 'A on Continue returns to arena');
   await press(5); assert((await page.evaluate(() => location.hash)) === '#bugs', 'RB switches tab');
   await press(1); assert((await page.evaluate(() => location.hash)) === '#arena', 'B goes back to arena');
