@@ -68,7 +68,8 @@ console.log(`${BROWSER}: WebGL ${HAS_GL ? 'available' : 'NOT available'}${THREE_
 const phone = pw.devices['iPhone 13'];
 const isMobileCapable = BROWSER !== 'firefox'; // Firefox has no isMobile emulation
 
-async function open({ device = 'phone', three = 'serve', delay = 0, settings = { speed: 'fast', sound: false, timing: false }, save = null, pad = false } = {}) {
+const GLTF_LOADER = THREE_PATH ? path.join(path.dirname(THREE_PATH), '..', 'examples', 'js', 'loaders', 'GLTFLoader.js') : '';
+async function open({ device = 'phone', three = 'serve', delay = 0, settings = { speed: 'fast', sound: false, timing: false }, save = null, pad = false, models = null } = {}) {
   const opts = device === 'phone' ? (isMobileCapable ? { ...phone } : { viewport: { width: 390, height: 844 }, hasTouch: true })
     : device === 'ipad' ? (isMobileCapable ? { ...pw.devices['iPad (gen 7)'] } : { viewport: { width: 810, height: 1080 } })
     : device === 'fold' ? { viewport: { width: 1104, height: 832 }, hasTouch: true } // approx. unfolded Galaxy Fold, landscape (viewport emulation only)
@@ -77,10 +78,15 @@ async function open({ device = 'phone', three = 'serve', delay = 0, settings = {
   const page = await ctx.newPage();
   lastPage = page;
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => { if (!errors.length) console.log(`       first page error: ${(e.stack || e.message).split('\n').slice(0, 4).join(' <- ')}`); errors.push(e.message); });
   page.on('crash', () => console.log(`       ! ${BROWSER} page crashed`));
   await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
   await page.route('**/fonts.gstatic.com/**', (r) => r.abort());
+  await page.route('https://cdn.jsdelivr.net/**', (r) => (GLTF_LOADER && existsSync(GLTF_LOADER) ? r.fulfill({ path: GLTF_LOADER, contentType: 'application/javascript' }) : r.abort()));
+  if (models) {
+    await page.route('**/models/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(models.manifest) }));
+    for (const [name, file] of Object.entries(models.files)) await page.route(`**/models/${name}`, (r) => r.fulfill({ path: file, contentType: 'model/gltf-binary' }));
+  }
   await page.route('https://cdnjs.cloudflare.com/**', async (r) => {
     if (three === 'block' || !THREE_PATH) return r.abort();
     if (delay) await new Promise((res) => setTimeout(res, delay));
@@ -159,7 +165,7 @@ await step('full playthrough on phone (all modes)', async () => {
   await page.reload();
   const after = await page.evaluate(() => ({ w: SWUI.state.wins, raw: (localStorage.getItem('swarmborn.save.v1') || '').length, keys: Object.keys(localStorage), href: location.href }));
   assert(after.w === persistBefore.w, `progress persists (before ${JSON.stringify(persistBefore)}, after ${JSON.stringify(after)})`);
-  assert(!errors.length, 'page errors: ' + errors.join(' | '));
+  assert(!errors.length, `page errors (${errors.length}): ` + [...new Set(errors)].join(' | '));
   await ctx.close();
 });
 
@@ -167,15 +173,14 @@ await step('battle v2: tutorial wind-up + perfect guard, timing ring, ultimate',
   const { ctx, page, errors } = await open({ settings: { speed: 'fast', sound: false, timing: true } });
   await page.fill('#pname', 'Coach'); await page.click('.starter[data-sp="scorpion"]'); await page.click('#startBtn');
   await page.waitForSelector('#moves .move.glow[data-m="strike"]');
-  await page.evaluate(() => { window.__armRing = new Promise((resolve) => { const mo = new MutationObserver(() => { if (document.querySelector('.qte')) { mo.disconnect(); setTimeout(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); }, 760); } }); mo.observe(document.body, { childList: true, subtree: true }); }); });
   await page.click('#moves [data-m="strike"]');
-  // Press when the ring turns gold. Two ways, whichever comes first: in the same task the gold class appears (exact on a
-  // fast machine), or timed from when the ring appeared (the game also accepts a tap inside the gold window).
-  await page.evaluate(() => new Promise((resolve) => {
-    if (window.__armRing) window.__armRing.then(resolve);
+  // One bounded observer: press in the same task the ring turns gold (so a slow frame can't make the press late), then
+  // check the real result below. The press must happen within 5 s or the step fails.
+  await page.evaluate(() => new Promise((resolve, reject) => {
     const press = () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); resolve(); };
     if (document.querySelector('.qte.hot')) return press();
-    const mo = new MutationObserver(() => { if (document.querySelector('.qte.hot')) { mo.disconnect(); press(); } });
+    const mo = new MutationObserver(() => { if (document.querySelector('.qte.hot')) { mo.disconnect(); clearTimeout(timer); press(); } });
+    const timer = setTimeout(() => { mo.disconnect(); reject(new Error('timing ring never turned gold')); }, 5000);
     mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
   }));
   await page.waitForSelector('.qte.perfect', { timeout: 2000 });
@@ -223,6 +228,33 @@ await step('2D fallback when three.js is blocked', async () => {
   });
 }
 
+{
+  await step3d('imported GLB model replaces the procedural bug (Meshy drop-in)', async () => {
+    assert(GLTF_LOADER && existsSync(GLTF_LOADER), 'GLTFLoader file missing (node_modules/three r128 examples): the GLB check cannot run');
+    const fixture = path.join(here, 'fixtures', 'test-bug.glb');
+    const { ctx, page, errors } = await open({ models: { manifest: { 'scorpion-0': { file: 'test-bug.glb' }, 'bogus-9': { file: '../escape.glb' } }, files: { 'test-bug.glb': fixture } } });
+    await page.waitForFunction(() => window.G3.ok && window.G3.importedModels && window.G3.importedModels().includes('scorpion-0'), null, { timeout: 15000 });
+    assert((await page.evaluate(() => G3.importedModels())).length === 1, 'invalid manifest entries are ignored');
+    await page.fill('#pname', 'Meshy'); await page.click('.starter[data-sp="scorpion"]'); await page.click('#startBtn');
+    await page.waitForSelector('#pit canvas', { timeout: 10000 }); await page.waitForTimeout(1500);
+    const plans = await page.evaluate(() => G3.Arena.plans());
+    assert(plans && plans.p === 'imported' && plans.e !== 'imported', `player uses the imported model, enemy stays procedural (${JSON.stringify(plans)})`);
+    await shot(page, '11-imported-model');
+    const r = await fight(page); assert(r, 'fight finished with an imported model');
+    assert(!errors.length, errors.join(' | ')); await ctx.close();
+  });
+}
+
+{
+  await step3d('every species pairing builds a 3D portrait (81 pairings)', async () => {
+    const { ctx, page, errors } = await open();
+    await page.waitForFunction(() => window.G3.ok, null, { timeout: 15000 });
+    const n = await page.evaluate(() => { let n = 0; for (const a of SW.SPECIES_IDS) for (const b of SW.SPECIES_IDS) { G3.portrait(a === b ? SW.SPECIES[a].look : SW.bugLook({ hy: { a, b } }), 0); n++; } return n; });
+    assert(n === 81, `built ${n}`);
+    assert(!errors.length, `page errors (${errors.length}): ` + [...new Set(errors)].join(' | ')); await ctx.close();
+  });
+}
+
 await step('corrupt save loads safely', async () => {
   const { ctx, page, errors } = await open({ save: '{"v":1,"onboarded":true,"bugs":[{"id":"x","sp":"nope"},{"id":2,"sp":"ant","level":"999"}],"amber":"lots","eggs":"no"}' });
   assert(await page.isVisible('#quickBtn'), 'arena shows');
@@ -235,7 +267,7 @@ await step('corrupt save loads safely', async () => {
 
 // Every species and every two-parent hybrid builds and animates in 3D without a page error.
 // (Regression: a centipede+scorpion hybrid used to throw on every frame.)
-await step3d('every species and hybrid model animates without errors', async () => {
+await step3d('every species and hybrid model animates in the 3D viewer (81 models)', async () => {
   const { ctx, page, errors } = await open({ device: 'tv' });
   await page.waitForFunction(() => window.G3.ok, null, { timeout: 15000 });
   const n = await page.evaluate(async () => {

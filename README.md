@@ -99,10 +99,28 @@ The smoke test plays every mode on a phone. It also covers:
 - iPad layout
 - every species and every two-parent hybrid model animating in 3D without errors
 - Quick Duel in the Amber Pit on a phone (open arena, scorpion vs spider move sets, full-screen layout, knockout sequence before the end card) and on a Fold-size landscape screen, plus the same duel in 2D
+- loading a GLB model through `models/manifest.json`
+- building and animating all 81 species pairings, to catch hybrid crashes
 
-CI runs it on Chromium, WebKit (Safari's engine) and Firefox.
+CI runs it on Chromium, WebKit (Safari's engine) and Firefox. The game is served over local http, the way real players load it. Browsers without WebGL skip the 3D-only steps.
 
 The tests cover type math, XP and evolution, talents, splicing, battle termination and fight length, daily seed stability, egg rarity, and that trade codes round-trip and reject tampered or forged values.
+
+## Custom 3D models (Meshy)
+
+You can replace any species' built-in procedural model with your own GLB, for example one generated in Meshy AI. [`docs/MESHY_PROMPTS.md`](docs/MESHY_PROMPTS.md) has:
+- recommended Meshy settings and a house-style prompt
+- a negative prompt
+- 27 ready-to-use prompts, one per species and evolution stage
+
+To add models:
+1. Put each GLB in `models/` and list it in `models/manifest.json`, e.g. `{ "scorpion-0": { "file": "scorpion-0.glb" } }`.
+2. The game sizes the model, stands it on the floor, and turns it to face its opponent automatically. `yaw`, `scale` and `lift` in the manifest fine-tune that.
+
+What to expect:
+- Imported models are used in battles, on cards, on turntables and in portraits.
+- Missing models, failed loads and hybrids fall back to the procedural bugs.
+- Imported models are static meshes, so their legs don't walk. Meshy can't rig insects.
 
 ## Roadmap (not built yet)
 
